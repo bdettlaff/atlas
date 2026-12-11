@@ -1,7 +1,7 @@
 ---
 change_id: fr-003-exam-selection
 title: Fr 003 exam selection
-status: implementing
+status: implemented
 created: 2026-12-11
 updated: 2026-12-11
 archived_at: null

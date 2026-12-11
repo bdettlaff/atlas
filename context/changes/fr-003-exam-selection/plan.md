@@ -189,14 +189,14 @@ None.
 
 #### Automated
 
-- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
-- [x] 2.2 Placeholder text removed: `grep -r "wkrótce" src/` returns nothing
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test` — 2fc7a67
+- [x] 2.2 Placeholder text removed: `grep -r "wkrótce" src/` returns nothing — 2fc7a67
 
 #### Manual
 
-- [x] 2.3 After unlock nothing is selected, "Wybierz egzamin" shown, part checkboxes hidden
-- [x] 2.4 INF.03 shows exactly the 3 common steps, no part checkboxes
-- [x] 2.5 INF.04 shows part checkboxes with only "konsolowa" checked and 5 steps
-- [x] 2.6 All parts give 11 steps in order; no parts shows the validation message and no steps
-- [x] 2.7 Switching INF.04 → INF.03 → INF.04 keeps the checkbox state
-- [x] 2.8 All 11 steps are readable without the window cutting them off
+- [x] 2.3 After unlock nothing is selected, "Wybierz egzamin" shown, part checkboxes hidden — 2fc7a67
+- [x] 2.4 INF.03 shows exactly the 3 common steps, no part checkboxes — 2fc7a67
+- [x] 2.5 INF.04 shows part checkboxes with only "konsolowa" checked and 5 steps — 2fc7a67
+- [x] 2.6 All parts give 11 steps in order; no parts shows the validation message and no steps — 2fc7a67
+- [x] 2.7 Switching INF.04 → INF.03 → INF.04 keeps the checkbox state — 2fc7a67
+- [x] 2.8 All 11 steps are readable without the window cutting them off — 2fc7a67
