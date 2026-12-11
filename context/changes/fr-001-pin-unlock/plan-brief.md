@@ -49,7 +49,8 @@ JavaFX-free package `pl.atlas.security` (`PinPolicy`, `PasswordHasher`, `Securit
 ## Open Risks & Assumptions
 
 - No re-lock: a teacher who leaves Atlas open on a station leaves it unprotected until the window is closed (accepted).
-- A student who deletes both the file and the registry key (or edits the registry) can re-run setup; protection targets casual tampering only.
+- A student who deletes both the file and the registry key (or edits the registry) can re-run setup; protection targets casual tampering only. Swapping in a foreign `security.properties` is detected (registry marker holds a SHA-256 fingerprint of the hashes — impl-review F1).
+- The PIN hash is readable by the student and can be brute-forced offline (10^6 PINs ≈ hours on CPU, faster on GPU); no secret storage is available on a shared account. Accepted; setup recommends 8 digits (impl-review F2).
 - Assumes the "egzamin" account can create `%PROGRAMDATA%\Atlas\` (default ProgramData ACL allows users to create folders).
 - PBKDF2 cost on old station hardware may need moving verification off the FX thread.
 

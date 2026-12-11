@@ -40,8 +40,7 @@ public class LockController {
     @FXML
     private void initialize() {
         if (securityStore.state() == SecurityState.TAMPERED) {
-            setInputDisabled(true);
-            messageLabel.setText(TAMPERED_MESSAGE);
+            showTampered();
             return;
         }
         refreshLockout();
@@ -52,10 +51,20 @@ public class LockController {
         if (pinField.isDisabled() || !throttle.remainingLockout().isZero()) {
             return;
         }
+        // The file may have been removed or swapped while this screen was open.
+        if (securityStore.state() == SecurityState.TAMPERED) {
+            pinField.clear();
+            showTampered();
+            return;
+        }
         char[] pin = pinField.getText().toCharArray();
         boolean ok;
+        String failureMessage = "Nieprawidłowy PIN";
         try {
             ok = securityStore.verifyPin(pin);
+        } catch (RuntimeException e) {
+            ok = false;
+            failureMessage = "Nie udało się sprawdzić PIN-u.";
         } finally {
             Arrays.fill(pin, '\0');
             pinField.clear();
@@ -66,8 +75,14 @@ public class LockController {
             return;
         }
         throttle.recordFailure();
-        messageLabel.setText("Nieprawidłowy PIN");
+        messageLabel.setText(failureMessage);
         refreshLockout();
+    }
+
+    private void showTampered() {
+        countdown.stop();
+        setInputDisabled(true);
+        messageLabel.setText(TAMPERED_MESSAGE);
     }
 
     private void refreshLockout() {

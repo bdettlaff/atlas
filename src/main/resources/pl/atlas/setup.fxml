@@ -17,7 +17,7 @@
       <PasswordField fx:id="masterField" />
       <Label text="Powtórz hasło główne" />
       <PasswordField fx:id="masterRepeatField" />
-      <Label text="Hasło główne będzie potrzebne do zmiany PIN-u. Zapamiętaj je." wrapText="true" />
+      <Label text="Hasło główne będzie potrzebne do zmiany PIN-u. Zapamiętaj je. Zalecany PIN: 8 cyfr." wrapText="true" />
       <Button text="Zapisz" defaultButton="true" onAction="#save" />
       <Label fx:id="errorLabel" wrapText="true" style="-fx-text-fill: #b00020;" />
    </children>

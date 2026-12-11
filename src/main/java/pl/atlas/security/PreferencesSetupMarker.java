@@ -1,5 +1,6 @@
 package pl.atlas.security;
 
+import java.util.Optional;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
@@ -13,13 +14,13 @@ public class PreferencesSetupMarker implements SetupMarker {
     private final Preferences prefs = Preferences.userRoot().node("pl/atlas");
 
     @Override
-    public boolean isSet() {
-        return prefs.getBoolean(KEY, false);
+    public Optional<String> get() {
+        return Optional.ofNullable(prefs.get(KEY, null));
     }
 
     @Override
-    public void set() {
-        prefs.putBoolean(KEY, true);
+    public void set(String fingerprint) {
+        prefs.put(KEY, fingerprint);
         try {
             prefs.flush();
         } catch (BackingStoreException e) {

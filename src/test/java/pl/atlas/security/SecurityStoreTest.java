@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,11 +50,23 @@ class SecurityStoreTest {
     }
 
     @Test
-    void validFileWithoutMarkerIsReadyAndHealsMarker() throws IOException {
+    void validFileWithoutMarkerIsTampered() throws IOException {
         initializeValid();
-        marker.value = false;
-        assertEquals(SecurityState.READY, store.state());
-        assertTrue(marker.isSet());
+        marker.value = null;
+        assertEquals(SecurityState.TAMPERED, store.state());
+        assertFalse(marker.isSet());
+    }
+
+    @Test
+    void swappedInValidFileFromAnotherStationIsTampered() throws IOException {
+        initializeValid();
+        Path foreignFile = dir.resolve("foreign").resolve("security.properties");
+        new SecurityStore(foreignFile, new InMemoryMarker(), new PasswordHasher())
+                .initialize("111111".toCharArray(), "inne-haslo".toCharArray());
+        Files.copy(foreignFile, file, StandardCopyOption.REPLACE_EXISTING);
+
+        assertEquals(SecurityState.TAMPERED, store.state());
+        assertFalse(store.verifyPin("111111".toCharArray()));
     }
 
     @Test
@@ -64,7 +78,7 @@ class SecurityStoreTest {
 
     @Test
     void markerWithUnreadableFileIsTampered() throws IOException {
-        marker.value = true;
+        marker.value = "any-fingerprint";
         Files.createDirectories(file); // a directory where the file should be cannot be read
         assertEquals(SecurityState.TAMPERED, store.state());
     }
@@ -81,14 +95,14 @@ class SecurityStoreTest {
 
     @Test
     void markerWithUnparsableHashIsTampered() throws IOException {
-        marker.value = true;
+        marker.value = "any-fingerprint";
         writeFile("version=1\npin.hash=garbage\nmaster.hash=garbage\n");
         assertEquals(SecurityState.TAMPERED, store.state());
     }
 
     @Test
     void markerWithEmptyFileIsTampered() throws IOException {
-        marker.value = true;
+        marker.value = "any-fingerprint";
         writeFile("");
         assertEquals(SecurityState.TAMPERED, store.state());
     }
@@ -111,7 +125,7 @@ class SecurityStoreTest {
 
     @Test
     void initializeRefusedWhenTampered() {
-        marker.value = true;
+        marker.value = "any-fingerprint";
         assertThrows(IllegalStateException.class,
                 () -> store.initialize(PIN.toCharArray(), MASTER.toCharArray()));
         assertFalse(Files.exists(file));
@@ -155,6 +169,26 @@ class SecurityStoreTest {
     }
 
     @Test
+    void failedMarkerWriteRollsBackFileAndAllowsRetry() throws IOException {
+        marker.onSet = () -> {
+            throw new IllegalStateException("registry unavailable");
+        };
+        assertThrows(IllegalStateException.class, () -> store.initialize(PIN.toCharArray(), MASTER.toCharArray()));
+        assertFalse(Files.exists(file));
+        assertEquals(SecurityState.FIRST_RUN, store.state());
+
+        marker.onSet = () -> { };
+        initializeValid();
+        assertEquals(SecurityState.READY, store.state());
+    }
+
+    @Test
+    void unreadableMarkerIsTampered() {
+        marker.failOnGet = true;
+        assertEquals(SecurityState.TAMPERED, store.state());
+    }
+
+    @Test
     void failedWriteLeavesMarkerUnset() throws IOException {
         Files.writeString(dir.resolve("Atlas"), "not a directory");
         assertThrows(IOException.class, () -> store.initialize(PIN.toCharArray(), MASTER.toCharArray()));
@@ -189,18 +223,26 @@ class SecurityStoreTest {
     }
 
     private static final class InMemoryMarker implements SetupMarker {
-        boolean value;
+        String value;
+        boolean failOnGet;
         Runnable onSet = () -> { };
 
-        @Override
-        public boolean isSet() {
-            return value;
+        boolean isSet() {
+            return value != null;
         }
 
         @Override
-        public void set() {
+        public Optional<String> get() {
+            if (failOnGet) {
+                throw new IllegalStateException("prefs node removed");
+            }
+            return Optional.ofNullable(value);
+        }
+
+        @Override
+        public void set(String fingerprint) {
             onSet.run();
-            value = true;
+            value = fingerprint;
         }
     }
 }

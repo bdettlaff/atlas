@@ -3,6 +3,7 @@ package pl.atlas.security;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.Arrays;
 import java.util.Base64;
 
 import javax.crypto.SecretKeyFactory;
@@ -17,6 +18,7 @@ public class PasswordHasher {
     private static final String PREFIX = "pbkdf2-sha256";
     private static final String ALGORITHM = "PBKDF2WithHmacSHA256";
     private static final int ITERATIONS = 210_000;
+    private static final int MAX_ITERATIONS = ITERATIONS * 10;
     private static final int SALT_BYTES = 16;
     private static final int KEY_BITS = 256;
 
@@ -26,8 +28,12 @@ public class PasswordHasher {
         byte[] salt = new byte[SALT_BYTES];
         random.nextBytes(salt);
         byte[] hash = derive(secret, salt, ITERATIONS, KEY_BITS);
-        Base64.Encoder b64 = Base64.getEncoder();
-        return PREFIX + ":" + ITERATIONS + ":" + b64.encodeToString(salt) + ":" + b64.encodeToString(hash);
+        try {
+            Base64.Encoder b64 = Base64.getEncoder();
+            return PREFIX + ":" + ITERATIONS + ":" + b64.encodeToString(salt) + ":" + b64.encodeToString(hash);
+        } finally {
+            Arrays.fill(hash, (byte) 0);
+        }
     }
 
     /** Returns {@code false} for a wrong secret or a malformed {@code encoded}; never throws. */
@@ -39,11 +45,16 @@ public class PasswordHasher {
         if (parsed == null) {
             return false;
         }
+        byte[] actual = null;
         try {
-            byte[] actual = derive(secret, parsed.salt(), parsed.iterations(), parsed.hash().length * 8);
+            actual = derive(secret, parsed.salt(), parsed.iterations(), parsed.hash().length * 8);
             return MessageDigest.isEqual(actual, parsed.hash());
         } catch (RuntimeException e) {
             return false;
+        } finally {
+            if (actual != null) {
+                Arrays.fill(actual, (byte) 0);
+            }
         }
     }
 
@@ -64,7 +75,8 @@ public class PasswordHasher {
             int iterations = Integer.parseInt(parts[1]);
             byte[] salt = Base64.getDecoder().decode(parts[2]);
             byte[] hash = Base64.getDecoder().decode(parts[3]);
-            if (iterations <= 0 || salt.length == 0 || hash.length == 0) {
+            // Upper bound so an edited file cannot freeze the lock screen with a huge work factor.
+            if (iterations <= 0 || iterations > MAX_ITERATIONS || salt.length == 0 || hash.length == 0) {
                 return null;
             }
             return new Parsed(iterations, salt, hash);

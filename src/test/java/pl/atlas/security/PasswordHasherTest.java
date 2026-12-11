@@ -46,4 +46,15 @@ class PasswordHasherTest {
         assertFalse(hasher.verify(secret, "md5:1000:AAAA:AAAA"));
         assertFalse(hasher.verify(secret, "pbkdf2-sha256:1000:AAAA"));
     }
+
+    @Test
+    void iterationCountAboveCapIsRejected() {
+        String valid = hasher.hash("482913".toCharArray());
+        String[] parts = valid.split(":");
+        String atCap = parts[0] + ":2100000:" + parts[2] + ":" + parts[3];
+        String aboveCap = parts[0] + ":2100001:" + parts[2] + ":" + parts[3];
+        assertTrue(hasher.isWellFormed(atCap));
+        assertFalse(hasher.isWellFormed(aboveCap));
+        assertFalse(hasher.verify("482913".toCharArray(), aboveCap));
+    }
 }

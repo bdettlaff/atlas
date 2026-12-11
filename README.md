@@ -23,3 +23,10 @@ Jeśli Atlas pokazuje komunikat „Brak lub uszkodzony plik zabezpieczeń”, na
    ```
 
 4. Uruchom Atlas ponownie — pojawi się ekran konfiguracji nowego PIN-u i hasła głównego.
+
+## Ograniczenia zabezpieczeń
+
+Zdający pracuje na tym samym koncie Windows co Atlas, więc PIN chroni przed przypadkowym lub prostym uruchomieniem czyszczenia, a nie przed zdeterminowanym atakiem:
+
+- Plik `security.properties` zawiera tylko skróty PBKDF2, ale da się go odczytać i próbować odgadnąć PIN offline (6 cyfr to ok. kilkanaście godzin na jednym rdzeniu CPU, z GPU znacznie szybciej). Zalecany jest PIN 8-cyfrowy.
+- Podmiana pliku na inny jest wykrywana (odcisk pliku w rejestrze), ale osoba, która usunie lub zmieni wpis w rejestrze, może przejść konfigurację od nowa.

@@ -3,16 +3,18 @@ package pl.atlas.security;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.Optional;
 import java.util.Properties;
 
 /**
  * Stores the PIN and master-password hashes and decides the security state.
- * Fails closed: once the station was set up, a missing or broken file means {@link SecurityState#TAMPERED}.
+ * Fails closed: once the station was set up, a missing, broken or swapped file means {@link SecurityState#TAMPERED}.
  */
 public class SecurityStore {
 
@@ -42,19 +44,19 @@ public class SecurityStore {
     }
 
     public SecurityState state() {
-        boolean markerSet = marker.isSet();
-        if (!Files.exists(securityFile)) {
-            return markerSet ? SecurityState.TAMPERED : SecurityState.FIRST_RUN;
-        }
-        if (readValid().isEmpty()) {
+        Optional<String> mark;
+        try {
+            mark = marker.get();
+        } catch (RuntimeException e) {
             return SecurityState.TAMPERED;
         }
-        if (!markerSet) {
-            try {
-                marker.set();
-            } catch (RuntimeException e) {
-                // Self-healing is best effort; a valid file still means READY.
-            }
+        if (!Files.exists(securityFile)) {
+            return mark.isPresent() ? SecurityState.TAMPERED : SecurityState.FIRST_RUN;
+        }
+        // A valid file is trusted only if the marker carries its fingerprint; a swapped-in file is not.
+        Optional<Properties> props = readValid();
+        if (props.isEmpty() || mark.isEmpty() || !mark.get().equals(fingerprint(props.get()))) {
+            return SecurityState.TAMPERED;
         }
         return SecurityState.READY;
     }
@@ -79,7 +81,13 @@ public class SecurityStore {
         writeAtomically(props);
 
         // Marker only after the file is in place; the reverse order could lock out a never-configured station.
-        marker.set();
+        // If the marker cannot be written, roll the file back so setup can be retried from FIRST_RUN.
+        try {
+            marker.set(fingerprint(props));
+        } catch (RuntimeException e) {
+            Files.deleteIfExists(securityFile);
+            throw e;
+        }
     }
 
     public boolean verifyPin(char[] pin) {
@@ -110,13 +118,21 @@ public class SecurityStore {
             try (OutputStream out = Files.newOutputStream(temp)) {
                 props.store(out, "Atlas security");
             }
-            try {
-                Files.move(temp, securityFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(temp, securityFile, StandardCopyOption.REPLACE_EXISTING);
-            }
+            // Rename within the same directory, never replacing: fails if another instance wrote the file meanwhile.
+            // (ATOMIC_MOVE is not used because on Windows it always replaces an existing target.)
+            Files.move(temp, securityFile);
         } finally {
             Files.deleteIfExists(temp);
+        }
+    }
+
+    private static String fingerprint(Properties props) {
+        String material = props.getProperty(PIN_KEY) + "\n" + props.getProperty(MASTER_KEY);
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(material.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 niedostępne", e);
         }
     }
 }
