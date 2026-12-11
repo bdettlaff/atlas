@@ -1,12 +1,51 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.geometry.Insets?>
 
-<VBox alignment="CENTER" spacing="20.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pl.atlas.MainController">
+<VBox alignment="TOP_LEFT" spacing="12.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pl.atlas.MainController">
+   <fx:define>
+      <ToggleGroup fx:id="examGroup" />
+   </fx:define>
    <children>
-      <Label text="Atlas odblokowany — przygotowanie stanowiska (wkrótce)" />
+      <Label text="Przygotowanie stanowiska" style="-fx-font-size: 18px;" />
+      <HBox alignment="CENTER_LEFT" spacing="12.0">
+         <children>
+            <Label text="Egzamin:" />
+            <RadioButton fx:id="inf03Radio" text="INF.03" toggleGroup="$examGroup" />
+            <RadioButton fx:id="inf04Radio" text="INF.04" toggleGroup="$examGroup" />
+         </children>
+      </HBox>
+      <VBox fx:id="partsBox" spacing="6.0">
+         <children>
+            <Label text="Części do odtworzenia:" />
+            <HBox spacing="12.0">
+               <children>
+                  <CheckBox fx:id="consoleCheck" text="konsolowa" />
+                  <CheckBox fx:id="desktopCheck" text="desktopowa" />
+                  <CheckBox fx:id="mobileCheck" text="mobilna" />
+                  <CheckBox fx:id="webCheck" text="webowa" />
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+      <Label fx:id="messageLabel" wrapText="true" />
+      <Label fx:id="stepsHeader" text="Kroki przygotowania:" />
+      <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
+         <content>
+            <VBox fx:id="stepsBox" spacing="4.0">
+               <padding>
+                  <Insets bottom="6.0" left="6.0" right="6.0" top="6.0" />
+               </padding>
+            </VBox>
+         </content>
+      </ScrollPane>
    </children>
    <padding>
       <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />

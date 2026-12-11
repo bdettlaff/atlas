@@ -178,25 +178,25 @@ None.
 
 #### Automated
 
-- [x] 1.1 Project compiles: `mvn -q compile`
-- [x] 1.2 All unit tests pass (security + preparation): `mvn -q test`
+- [x] 1.1 Project compiles: `mvn -q compile` — 3108c8c
+- [x] 1.2 All unit tests pass (security + preparation): `mvn -q test` — 3108c8c
 
 #### Manual
 
-- [x] 1.3 Reviewer confirms the step labels and order match PRD Business Logic
+- [x] 1.3 Reviewer confirms the step labels and order match PRD Business Logic — 3108c8c
 
 ### Phase 2: Exam selection screen
 
 #### Automated
 
-- [ ] 2.1 Project compiles and all tests pass: `mvn -q test`
-- [ ] 2.2 Placeholder text removed: `grep -r "wkrótce" src/` returns nothing
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.2 Placeholder text removed: `grep -r "wkrótce" src/` returns nothing
 
 #### Manual
 
-- [ ] 2.3 After unlock nothing is selected, "Wybierz egzamin" shown, part checkboxes hidden
-- [ ] 2.4 INF.03 shows exactly the 3 common steps, no part checkboxes
-- [ ] 2.5 INF.04 shows part checkboxes with only "konsolowa" checked and 5 steps
-- [ ] 2.6 All parts give 11 steps in order; no parts shows the validation message and no steps
-- [ ] 2.7 Switching INF.04 → INF.03 → INF.04 keeps the checkbox state
-- [ ] 2.8 All 11 steps are readable without the window cutting them off
+- [x] 2.3 After unlock nothing is selected, "Wybierz egzamin" shown, part checkboxes hidden
+- [x] 2.4 INF.03 shows exactly the 3 common steps, no part checkboxes
+- [x] 2.5 INF.04 shows part checkboxes with only "konsolowa" checked and 5 steps
+- [x] 2.6 All parts give 11 steps in order; no parts shows the validation message and no steps
+- [x] 2.7 Switching INF.04 → INF.03 → INF.04 keeps the checkbox state
+- [x] 2.8 All 11 steps are readable without the window cutting them off
