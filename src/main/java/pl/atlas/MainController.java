@@ -1,5 +1,6 @@
 package pl.atlas;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.EnumMap;
@@ -36,20 +37,28 @@ import pl.atlas.preparation.PreparationRunner;
 import pl.atlas.preparation.PreparationStep;
 import pl.atlas.preparation.StepResult;
 import pl.atlas.preparation.StepStatus;
+import pl.atlas.settings.LoadResult;
+import pl.atlas.settings.PathValidator;
+import pl.atlas.settings.SettingsStore;
 
 public class MainController {
 
     private static final String NO_EXAM_MESSAGE = "Wybierz egzamin";
     private static final String RUN_FAILED_MESSAGE = "Przygotowanie przerwane z powodu nieoczekiwanego błędu.";
     private static final String INTERRUPTED_REASON = "przerwano";
+    private static final String INVALID_SETTINGS_PREFIX = "Nieprawidłowe ustawienia: ";
+    private static final String INVALID_SETTINGS_SUFFIX = " — popraw w Ustawieniach";
 
     private final PreparationRunner runner;
     private final BooleanProperty preparationRunning;
+    private final SettingsStore settingsStore;
+    private final PathValidator pathValidator;
     private final Map<Exam, RadioButton> examRadios = new EnumMap<>(Exam.class);
     private final Map<Inf04Part, CheckBox> partChecks = new EnumMap<>(Inf04Part.class);
     private final List<Label> statusLabels = new ArrayList<>();
     private final BitSet finishedSteps = new BitSet();
     private List<PreparationStep> currentPlan = List.of();
+    private boolean settingsValid;
 
     @FXML
     private ToggleGroup examGroup;
@@ -77,10 +86,17 @@ public class MainController {
     private Button prepareButton;
     @FXML
     private Label summaryLabel;
+    @FXML
+    private Label settingsLabel;
+    @FXML
+    private Button settingsButton;
 
-    public MainController(PreparationRunner runner, BooleanProperty preparationRunning) {
+    public MainController(PreparationRunner runner, BooleanProperty preparationRunning,
+                          SettingsStore settingsStore, PathValidator pathValidator) {
         this.runner = Objects.requireNonNull(runner, "runner");
         this.preparationRunning = Objects.requireNonNull(preparationRunning, "preparationRunning");
+        this.settingsStore = Objects.requireNonNull(settingsStore, "settingsStore");
+        this.pathValidator = Objects.requireNonNull(pathValidator, "pathValidator");
     }
 
     @FXML
@@ -118,6 +134,7 @@ public class MainController {
         statusLabels.clear();
         currentPlan = List.of();
         summaryLabel.setText("");
+        checkSettings();
 
         if (exam.isEmpty()) {
             showMessage(NO_EXAM_MESSAGE);
@@ -160,7 +177,37 @@ public class MainController {
         if (!confirm(confirmationText(exam.get()))) {
             return;
         }
+        // Settings may have changed on disk while the dialog was open; never run on invalid ones.
+        if (!checkSettings()) {
+            updatePrepareButton();
+            return;
+        }
         startRun();
+    }
+
+    @FXML
+    private void openSettings() throws IOException {
+        if (preparationRunning.get()) {
+            return;
+        }
+        App.setRoot("settings");
+    }
+
+    /** Re-loads and re-validates the settings, updates {@code settingsLabel}, and returns whether they are valid. */
+    private boolean checkSettings() {
+        Optional<String> problem = settingsProblem();
+        settingsValid = problem.isEmpty();
+        settingsLabel.setText(problem.map(p -> INVALID_SETTINGS_PREFIX + p + INVALID_SETTINGS_SUFFIX).orElse(""));
+        return settingsValid;
+    }
+
+    /** The load error, or the first validator message; empty when the settings are usable. */
+    private Optional<String> settingsProblem() {
+        LoadResult result = settingsStore.load();
+        if (!result.isOk()) {
+            return result.error();
+        }
+        return pathValidator.validate(result.paths().get()).stream().findFirst();
     }
 
     private String confirmationText(Exam exam) {
@@ -263,10 +310,11 @@ public class MainController {
         examRadios.values().forEach(radio -> radio.setDisable(disabled));
         partChecks.values().forEach(check -> check.setDisable(disabled));
         prepareButton.setDisable(disabled);
+        settingsButton.setDisable(disabled);
     }
 
     private void updatePrepareButton() {
-        prepareButton.setDisable(currentPlan.isEmpty() || preparationRunning.get());
+        prepareButton.setDisable(currentPlan.isEmpty() || preparationRunning.get() || !settingsValid);
     }
 
     private void showMessage(String message) {

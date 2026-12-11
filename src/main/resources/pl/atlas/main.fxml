@@ -36,6 +36,7 @@
             </HBox>
          </children>
       </VBox>
+      <Label fx:id="settingsLabel" wrapText="true" style="-fx-text-fill: #b00020;" />
       <Label fx:id="messageLabel" wrapText="true" />
       <Label fx:id="stepsHeader" text="Kroki przygotowania:" />
       <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
@@ -50,6 +51,7 @@
       <HBox alignment="CENTER_LEFT" spacing="12.0">
          <children>
             <Button fx:id="prepareButton" text="Przygotuj" onAction="#prepare" />
+            <Button fx:id="settingsButton" text="Ustawienia" onAction="#openSettings" />
             <Label fx:id="summaryLabel" wrapText="true" />
          </children>
       </HBox>

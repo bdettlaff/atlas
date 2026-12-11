@@ -12,6 +12,9 @@ import pl.atlas.preparation.PreparationRunner;
 import pl.atlas.security.AttemptThrottle;
 import pl.atlas.security.SecurityState;
 import pl.atlas.security.SecurityStore;
+import pl.atlas.settings.PathValidator;
+import pl.atlas.settings.SettingsStore;
+import pl.atlas.settings.SystemLocations;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -27,6 +30,9 @@ public class App extends Application {
     private static AttemptThrottle throttle;
     private static PreparationRunner preparationRunner;
     private static BooleanProperty preparationRunning;
+    private static SystemLocations systemLocations;
+    private static SettingsStore settingsStore;
+    private static PathValidator pathValidator;
 
     @Override
     public void start(Stage stage) throws IOException {
@@ -35,6 +41,9 @@ public class App extends Application {
         // Later changes register step handlers here.
         preparationRunner = new PreparationRunner(Map.of());
         preparationRunning = new SimpleBooleanProperty(false);
+        systemLocations = SystemLocations.fromEnvironment();
+        settingsStore = SettingsStore.createDefault();
+        pathValidator = new PathValidator(systemLocations);
         String first = securityStore.state() == SecurityState.FIRST_RUN ? "setup" : "lock";
         scene = new Scene(loadFXML(first), 640, 480);
         stage.setTitle("Atlas");
@@ -70,7 +79,10 @@ public class App extends Application {
             return new LockController(securityStore, throttle);
         }
         if (type == MainController.class) {
-            return new MainController(preparationRunner, preparationRunning);
+            return new MainController(preparationRunner, preparationRunning, settingsStore, pathValidator);
+        }
+        if (type == SettingsController.class) {
+            return new SettingsController(settingsStore, pathValidator, systemLocations);
         }
         throw new IllegalArgumentException("Nieznany kontroler: " + type.getName());
     }

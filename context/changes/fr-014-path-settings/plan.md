@@ -199,24 +199,24 @@ None — new file `%PROGRAMDATA%\Atlas\settings.properties`; absence means defau
 
 #### Automated
 
-- [x] 1.1 Project compiles: `mvn -q compile`
-- [x] 1.2 All unit tests pass: `mvn -q test`
+- [x] 1.1 Project compiles: `mvn -q compile` — cf3b963
+- [x] 1.2 All unit tests pass: `mvn -q test` — cf3b963
 
 #### Manual
 
-- [x] 1.3 Reviewer confirms the protected-location list, overlap rules and error messages match the decisions
+- [x] 1.3 Reviewer confirms the protected-location list, overlap rules and error messages match the decisions — cf3b963
 
 ### Phase 2: Settings screen & gating
 
 #### Automated
 
-- [ ] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
 
 #### Manual
 
-- [ ] 2.2 Ustawienia opens with current paths; Wróć returns to the main screen
-- [ ] 2.3 C:\ or C:\Windows as working folder is refused with a reason
-- [ ] 2.4 Templates inside working folder refused; screenshots inside working folder accepted
-- [ ] 2.5 Templates folder missing a subfolder is refused naming it
-- [ ] 2.6 Invalid stored settings block Przygotuj with the reason; fixing re-enables it
-- [ ] 2.7 Przywróć domyślne fills defaults without saving
+- [x] 2.2 Ustawienia opens with current paths; Wróć returns to the main screen
+- [x] 2.3 C:\ or C:\Windows as working folder is refused with a reason
+- [x] 2.4 Templates inside working folder refused; screenshots inside working folder accepted
+- [x] 2.5 Templates folder missing a subfolder is refused naming it
+- [x] 2.6 Invalid stored settings block Przygotuj with the reason; fixing re-enables it
+- [x] 2.7 Przywróć domyślne fills defaults without saving
