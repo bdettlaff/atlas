@@ -195,23 +195,23 @@ None.
 
 #### Automated
 
-- [x] 1.1 Project compiles: `mvn -q compile`
-- [x] 1.2 All unit tests pass: `mvn -q test`
+- [x] 1.1 Project compiles: `mvn -q compile` — c3accc8
+- [x] 1.2 All unit tests pass: `mvn -q test` — c3accc8
 
 #### Manual
 
-- [x] 1.3 Reviewer confirms status texts, the "not implemented" message and the summary wording
+- [x] 1.3 Reviewer confirms status texts, the "not implemented" message and the summary wording — c3accc8
 
 ### Phase 2: Przygotuj with confirmation and live statuses
 
 #### Automated
 
-- [ ] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
 
 #### Manual
 
-- [ ] 2.2 Przygotuj disabled without a valid step list, enabled with one
-- [ ] 2.3 Confirmation names exam and parts; Enter / Anuluj cancels without running
-- [ ] 2.4 Confirmed run: controls disabled, statuses progress, summary shows all errors
-- [ ] 2.5 Closing the window during a run is refused (or verified by code inspection if the run is too fast)
-- [ ] 2.6 After the run controls re-enable; changing selection clears statuses; re-run works
+- [x] 2.2 Przygotuj disabled without a valid step list, enabled with one
+- [x] 2.3 Confirmation names exam and parts; Enter / Anuluj cancels without running
+- [x] 2.4 Confirmed run: controls disabled, statuses progress, summary shows all errors
+- [x] 2.5 Closing the window during a run is refused (or verified by code inspection if the run is too fast)
+- [x] 2.6 After the run controls re-enable; changing selection clears statuses; re-run works

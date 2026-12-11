@@ -1,30 +1,52 @@
 package pl.atlas;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
+import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import pl.atlas.preparation.Exam;
 import pl.atlas.preparation.Inf04Part;
 import pl.atlas.preparation.PreparationPlanner;
+import pl.atlas.preparation.PreparationRunner;
 import pl.atlas.preparation.PreparationStep;
+import pl.atlas.preparation.StepResult;
+import pl.atlas.preparation.StepStatus;
 
 public class MainController {
 
     private static final String NO_EXAM_MESSAGE = "Wybierz egzamin";
+    private static final String RUN_FAILED_MESSAGE = "Przygotowanie przerwane z powodu nieoczekiwanego błędu.";
 
+    private final PreparationRunner runner;
+    private final BooleanProperty preparationRunning;
     private final Map<Exam, RadioButton> examRadios = new EnumMap<>(Exam.class);
     private final Map<Inf04Part, CheckBox> partChecks = new EnumMap<>(Inf04Part.class);
+    private final List<Label> statusLabels = new ArrayList<>();
+    private List<PreparationStep> currentPlan = List.of();
 
     @FXML
     private ToggleGroup examGroup;
@@ -48,6 +70,15 @@ public class MainController {
     private VBox stepsBox;
     @FXML
     private Label messageLabel;
+    @FXML
+    private Button prepareButton;
+    @FXML
+    private Label summaryLabel;
+
+    public MainController(PreparationRunner runner, BooleanProperty preparationRunning) {
+        this.runner = Objects.requireNonNull(runner, "runner");
+        this.preparationRunning = Objects.requireNonNull(preparationRunning, "preparationRunning");
+    }
 
     @FXML
     private void initialize() {
@@ -72,30 +103,146 @@ public class MainController {
     }
 
     private void refresh() {
+        // Controls are disabled during a run; guard anyway so a run's rows are never replaced mid-flight.
+        if (preparationRunning.get()) {
+            return;
+        }
         Optional<Exam> exam = selectedExam();
         boolean inf04 = exam.orElse(null) == Exam.INF_04;
         partsBox.setVisible(inf04);
         partsBox.setManaged(inf04);
         stepsBox.getChildren().clear();
+        statusLabels.clear();
+        currentPlan = List.of();
+        summaryLabel.setText("");
 
         if (exam.isEmpty()) {
             showMessage(NO_EXAM_MESSAGE);
-            return;
+        } else {
+            Set<Inf04Part> parts = selectedParts();
+            Optional<String> error = PreparationPlanner.validate(exam.get(), parts);
+            if (error.isPresent()) {
+                showMessage(error.get());
+            } else {
+                currentPlan = PreparationPlanner.plan(exam.get(), parts);
+                renderSteps();
+                messageLabel.setText("");
+                setStepsHeaderShown(true);
+            }
         }
-        Set<Inf04Part> parts = selectedParts();
-        Optional<String> error = PreparationPlanner.validate(exam.get(), parts);
-        if (error.isPresent()) {
-            showMessage(error.get());
-            return;
-        }
-        List<PreparationStep> steps = PreparationPlanner.plan(exam.get(), parts);
-        for (int i = 0; i < steps.size(); i++) {
-            Label stepLabel = new Label((i + 1) + ". " + steps.get(i).label());
+        updatePrepareButton();
+    }
+
+    private void renderSteps() {
+        for (int i = 0; i < currentPlan.size(); i++) {
+            Label stepLabel = new Label((i + 1) + ". " + currentPlan.get(i).label());
             stepLabel.setWrapText(true);
-            stepsBox.getChildren().add(stepLabel);
+            stepLabel.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(stepLabel, Priority.ALWAYS);
+            Label statusLabel = new Label();
+            statusLabel.setWrapText(true);
+            HBox row = new HBox(12.0, stepLabel, statusLabel);
+            row.setAlignment(Pos.CENTER_LEFT);
+            stepsBox.getChildren().add(row);
+            statusLabels.add(statusLabel);
         }
-        messageLabel.setText("");
-        setStepsHeaderShown(true);
+    }
+
+    @FXML
+    private void prepare() {
+        Optional<Exam> exam = selectedExam();
+        if (preparationRunning.get() || currentPlan.isEmpty() || exam.isEmpty()) {
+            return;
+        }
+        if (!confirm(confirmationText(exam.get()))) {
+            return;
+        }
+        startRun();
+    }
+
+    private String confirmationText(Exam exam) {
+        StringBuilder text = new StringBuilder("Przygotować stanowisko do ").append(exam.displayName());
+        if (exam == Exam.INF_04) {
+            // EnumSet iterates in Inf04Part declaration order.
+            String parts = selectedParts().stream()
+                    .map(Inf04Part::displayName)
+                    .collect(Collectors.joining(", "));
+            text.append(" (części: ").append(parts).append(")");
+        }
+        return text.append("? Dane poprzedniego zdającego zostaną usunięte.").toString();
+    }
+
+    private boolean confirm(String text) {
+        ButtonType prepareType = new ButtonType("Przygotuj", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelType = new ButtonType("Anuluj", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, text, prepareType, cancelType);
+        alert.setTitle("Potwierdzenie");
+        alert.setHeaderText(null);
+        if (prepareButton.getScene() != null) {
+            alert.initOwner(prepareButton.getScene().getWindow());
+        }
+        // Enter must cancel: a destructive action needs an explicit click.
+        ((Button) alert.getDialogPane().lookupButton(prepareType)).setDefaultButton(false);
+        ((Button) alert.getDialogPane().lookupButton(cancelType)).setDefaultButton(true);
+        return alert.showAndWait().filter(prepareType::equals).isPresent();
+    }
+
+    private void startRun() {
+        // Flag goes up before the background work starts, so the close guard has no gap.
+        preparationRunning.set(true);
+        setControlsDisabled(true);
+        summaryLabel.setText("");
+        String pending = StepStatus.PENDING.displayName();
+        statusLabels.forEach(label -> label.setText(pending));
+
+        List<PreparationStep> plan = currentPlan;
+        // Runner callbacks arrive on the background thread; keep this to runLater only (it must never throw).
+        Consumer<StepResult> progress = result -> Platform.runLater(() -> showStatus(result));
+        Task<List<StepResult>> task = new Task<>() {
+            @Override
+            protected List<StepResult> call() {
+                return runner.run(plan, progress);
+            }
+        };
+        task.setOnSucceeded(e -> finishRun(PreparationRunner.summary(task.getValue())));
+        task.setOnFailed(e -> finishRun(RUN_FAILED_MESSAGE));
+
+        Thread thread = new Thread(task, "atlas-preparation");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void showStatus(StepResult result) {
+        int index = currentPlan.indexOf(result.step());
+        if (index < 0 || index >= statusLabels.size()) {
+            return;
+        }
+        statusLabels.get(index).setText(statusText(result));
+    }
+
+    private static String statusText(StepResult result) {
+        if (result.status() == StepStatus.ERROR) {
+            return StepStatus.ERROR.displayName() + ": " + result.reason().orElse("");
+        }
+        return result.status().displayName();
+    }
+
+    private void finishRun(String summary) {
+        summaryLabel.setText(summary);
+        setControlsDisabled(false);
+        // Lowered only after the summary is on screen.
+        preparationRunning.set(false);
+        updatePrepareButton();
+    }
+
+    private void setControlsDisabled(boolean disabled) {
+        examRadios.values().forEach(radio -> radio.setDisable(disabled));
+        partChecks.values().forEach(check -> check.setDisable(disabled));
+        prepareButton.setDisable(disabled);
+    }
+
+    private void updatePrepareButton() {
+        prepareButton.setDisable(currentPlan.isEmpty() || preparationRunning.get());
     }
 
     private void showMessage(String message) {

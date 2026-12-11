@@ -1,16 +1,21 @@
 package pl.atlas;
 
 import javafx.application.Application;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.stage.Stage;
+import pl.atlas.preparation.PreparationRunner;
 import pl.atlas.security.AttemptThrottle;
 import pl.atlas.security.SecurityState;
 import pl.atlas.security.SecurityStore;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.util.Map;
 
 /**
  * JavaFX App
@@ -20,15 +25,30 @@ public class App extends Application {
     private static Scene scene;
     private static SecurityStore securityStore;
     private static AttemptThrottle throttle;
+    private static PreparationRunner preparationRunner;
+    private static BooleanProperty preparationRunning;
 
     @Override
     public void start(Stage stage) throws IOException {
         securityStore = SecurityStore.createDefault();
         throttle = new AttemptThrottle(Clock.systemUTC());
+        // Later changes register step handlers here.
+        preparationRunner = new PreparationRunner(Map.of());
+        preparationRunning = new SimpleBooleanProperty(false);
         String first = securityStore.state() == SecurityState.FIRST_RUN ? "setup" : "lock";
         scene = new Scene(loadFXML(first), 640, 480);
         stage.setTitle("Atlas");
         stage.setScene(scene);
+        stage.setOnCloseRequest(event -> {
+            if (preparationRunning.get()) {
+                event.consume();
+                Alert alert = new Alert(Alert.AlertType.INFORMATION,
+                        "Trwa przygotowanie stanowiska — poczekaj na zakończenie.");
+                alert.setHeaderText(null);
+                alert.initOwner(stage);
+                alert.showAndWait();
+            }
+        });
         stage.show();
     }
 
@@ -50,7 +70,7 @@ public class App extends Application {
             return new LockController(securityStore, throttle);
         }
         if (type == MainController.class) {
-            return new MainController();
+            return new MainController(preparationRunner, preparationRunning);
         }
         throw new IllegalArgumentException("Nieznany kontroler: " + type.getName());
     }
