@@ -23,6 +23,7 @@ public class MainController {
 
     private static final String NO_EXAM_MESSAGE = "Wybierz egzamin";
 
+    private final Map<Exam, RadioButton> examRadios = new EnumMap<>(Exam.class);
     private final Map<Inf04Part, CheckBox> partChecks = new EnumMap<>(Inf04Part.class);
 
     @FXML
@@ -50,6 +51,10 @@ public class MainController {
 
     @FXML
     private void initialize() {
+        examRadios.put(Exam.INF_03, inf03Radio);
+        examRadios.put(Exam.INF_04, inf04Radio);
+        examRadios.forEach((exam, radio) -> radio.setText(exam.displayName()));
+
         partChecks.put(Inf04Part.CONSOLE, consoleCheck);
         partChecks.put(Inf04Part.DESKTOP, desktopCheck);
         partChecks.put(Inf04Part.MOBILE, mobileCheck);
@@ -105,13 +110,10 @@ public class MainController {
 
     private Optional<Exam> selectedExam() {
         Toggle selected = examGroup.getSelectedToggle();
-        if (selected == inf03Radio) {
-            return Optional.of(Exam.INF_03);
-        }
-        if (selected == inf04Radio) {
-            return Optional.of(Exam.INF_04);
-        }
-        return Optional.empty();
+        return examRadios.entrySet().stream()
+                .filter(entry -> entry.getValue() == selected)
+                .map(Map.Entry::getKey)
+                .findFirst();
     }
 
     private Set<Inf04Part> selectedParts() {

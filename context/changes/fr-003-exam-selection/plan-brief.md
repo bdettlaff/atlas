@@ -49,6 +49,7 @@ A JavaFX-free planner turns (exam, parts) into an ordered, unmodifiable list of 
 
 - Step list omits offline build verification (FR-011); its change must add a step, which changes the list the teacher sees.
 - Labels don't include project names from settings yet; FR-013 may want "Utwórz projekt <nazwa>".
+- FR-004 requirement (impl-review F2): execute exactly the step list the teacher saw — store the plan computed in `MainController.refresh()` and run that, rather than re-reading the controls and re-planning. Dispatch on `PreparationStep.kind()`/`part()` (impl-review F1), not on id strings.
 
 ## Success Criteria (Summary)
 

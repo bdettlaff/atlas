@@ -3,15 +3,19 @@ package pl.atlas.preparation;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class PreparationPlannerTest {
 
@@ -87,9 +91,45 @@ class PreparationPlannerTest {
     }
 
     @Test
-    void idsAreUniqueWithinPlan() {
-        List<String> ids = ids(PreparationPlanner.plan(Exam.INF_04, EnumSet.allOf(Inf04Part.class)));
-        assertEquals(ids.size(), new HashSet<>(ids).size());
+    void idsFollowStableFormat() {
+        for (PreparationStep step : PreparationPlanner.plan(Exam.INF_04, EnumSet.allOf(Inf04Part.class))) {
+            assertTrue(step.id().matches("^[a-z-]+(:[a-z]+)?$"), step.id());
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Inf04Part.class)
+    void eachPartHasDeleteThenCreateStep(Inf04Part part) {
+        List<PreparationStep> steps = PreparationPlanner.plan(Exam.INF_04, Set.of(part));
+        String key = part.name().toLowerCase(Locale.ROOT);
+        PreparationStep delete = steps.get(3);
+        PreparationStep create = steps.get(4);
+
+        assertEquals(5, steps.size());
+        assertEquals(StepKind.PROJECT_DELETE, delete.kind());
+        assertEquals(Optional.of(part), delete.part());
+        assertEquals("project-delete:" + key, delete.id());
+        assertEquals("Usuń projekt — część " + part.displayName(), delete.label());
+        assertEquals(StepKind.PROJECT_CREATE, create.kind());
+        assertEquals(Optional.of(part), create.part());
+        assertEquals("project-create:" + key, create.id());
+        assertEquals("Utwórz projekt — część " + part.displayName(), create.label());
+    }
+
+    @Test
+    void commonStepsHaveKindsAndNoPart() {
+        List<PreparationStep> steps = PreparationPlanner.plan(Exam.INF_03, Set.of());
+        assertEquals(List.of(StepKind.MYSQL_CLEAN, StepKind.SCREENSHOTS_CLEAN, StepKind.BOOTSTRAP_RECREATE),
+                steps.stream().map(PreparationStep::kind).toList());
+        steps.forEach(step -> assertEquals(Optional.empty(), step.part()));
+    }
+
+    @Test
+    void stepKindAndPartMustAgree() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new PreparationStep(StepKind.PROJECT_CREATE, Optional.empty(), "x"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new PreparationStep(StepKind.MYSQL_CLEAN, Optional.of(Inf04Part.WEB), "x"));
     }
 
     @Test
@@ -109,6 +149,7 @@ class PreparationPlannerTest {
     void displayNames() {
         assertEquals("INF.03", Exam.INF_03.displayName());
         assertEquals("INF.04", Exam.INF_04.displayName());
+        assertEquals("konsolowa", Inf04Part.CONSOLE.displayName());
         assertEquals("desktopowa", Inf04Part.DESKTOP.displayName());
         assertEquals("mobilna", Inf04Part.MOBILE.displayName());
         assertEquals("webowa", Inf04Part.WEB.displayName());

@@ -27,7 +27,8 @@ public final class PreparationPlanner {
 
     /**
      * Common steps first, then for INF.04 delete+create per part in {@link Inf04Part} declaration order.
-     * Returns an unmodifiable list.
+     * Returns an unmodifiable list. Callers (e.g. UI handlers) must check {@link #validate} first and only
+     * call this when it returned empty — an exception here would otherwise escape on the FX thread.
      *
      * @throws IllegalArgumentException when {@link #validate} reports an error
      */
