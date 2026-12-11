@@ -241,26 +241,26 @@ None — no existing stored data.
 
 #### Automated
 
-- [x] 1.1 Project compiles: `mvn -q compile`
-- [x] 1.2 All security unit tests pass: `mvn -q test`
-- [x] 1.3 Security file written by tests contains neither the plain PIN nor the plain master password
+- [x] 1.1 Project compiles: `mvn -q compile` — f81aad3
+- [x] 1.2 All security unit tests pass: `mvn -q test` — f81aad3
+- [x] 1.3 Security file written by tests contains neither the plain PIN nor the plain master password — f81aad3
 
 #### Manual
 
-- [x] 1.4 Reviewer confirms the `state()` table in tests matches the fail-closed rules
+- [x] 1.4 Reviewer confirms the `state()` table in tests matches the fail-closed rules — f81aad3
 
 ### Phase 2: Setup & lock screens
 
 #### Automated
 
-- [ ] 2.1 Project compiles and tests pass: `mvn -q test`
-- [ ] 2.2 No references to the removed placeholder views remain
+- [x] 2.1 Project compiles and tests pass: `mvn -q test`
+- [x] 2.2 No references to the removed placeholder views remain
 
 #### Manual
 
-- [ ] 2.3 Fresh station shows setup; invalid input and mismatches show messages; valid input opens main view
-- [ ] 2.4 Restart shows lock screen; correct PIN opens main, wrong PIN shows error
-- [ ] 2.5 Wrong-attempt delay sequence 5 s / 10 s / 30 s works and resets on success
-- [ ] 2.6 Deleted security file with marker kept shows tamper lock, no setup
-- [ ] 2.7 README reset procedure brings back setup
-- [ ] 2.8 Security file contains only hashes
+- [x] 2.3 Fresh station shows setup; invalid input and mismatches show messages; valid input opens main view
+- [x] 2.4 Restart shows lock screen; correct PIN opens main, wrong PIN shows error
+- [x] 2.5 Wrong-attempt delay sequence 5 s / 10 s / 30 s works and resets on success
+- [x] 2.6 Deleted security file with marker kept shows tamper lock, no setup
+- [x] 2.7 README reset procedure brings back setup
+- [x] 2.8 Security file contains only hashes
