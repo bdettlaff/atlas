@@ -206,12 +206,12 @@ None.
 
 #### Automated
 
-- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test` — 4d92a33
 
 #### Manual
 
-- [x] 2.2 Przygotuj disabled without a valid step list, enabled with one
-- [x] 2.3 Confirmation names exam and parts; Enter / Anuluj cancels without running
-- [x] 2.4 Confirmed run: controls disabled, statuses progress, summary shows all errors
-- [x] 2.5 Closing the window during a run is refused (or verified by code inspection if the run is too fast)
-- [x] 2.6 After the run controls re-enable; changing selection clears statuses; re-run works
+- [x] 2.2 Przygotuj disabled without a valid step list, enabled with one — 4d92a33
+- [x] 2.3 Confirmation names exam and parts; Enter / Anuluj cancels without running — 4d92a33
+- [x] 2.4 Confirmed run: controls disabled, statuses progress, summary shows all errors — 4d92a33
+- [x] 2.5 Closing the window during a run is refused (or verified by code inspection if the run is too fast) — 4d92a33
+- [x] 2.6 After the run controls re-enable; changing selection clears statuses; re-run works — 4d92a33
