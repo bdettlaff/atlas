@@ -40,6 +40,7 @@ import pl.atlas.preparation.StepStatus;
 import pl.atlas.settings.LoadResult;
 import pl.atlas.settings.PathValidator;
 import pl.atlas.settings.SettingsStore;
+import pl.atlas.settings.StationPaths;
 
 public class MainController {
 
@@ -58,7 +59,8 @@ public class MainController {
     private final List<Label> statusLabels = new ArrayList<>();
     private final BitSet finishedSteps = new BitSet();
     private List<PreparationStep> currentPlan = List.of();
-    private boolean settingsValid;
+    /** Result of the last settings check (screen open or pre-run); empty while the settings are unusable. */
+    private Optional<StationPaths> validatedPaths = Optional.empty();
 
     @FXML
     private ToggleGroup examGroup;
@@ -118,6 +120,8 @@ public class MainController {
         });
         examGroup.selectToggle(null);
         examGroup.selectedToggleProperty().addListener((obs, was, now) -> refresh());
+        // Validated once when the screen opens and again before a run — not on every click (file I/O may block).
+        checkSettings();
         refresh();
     }
 
@@ -134,7 +138,6 @@ public class MainController {
         statusLabels.clear();
         currentPlan = List.of();
         summaryLabel.setText("");
-        checkSettings();
 
         if (exam.isEmpty()) {
             showMessage(NO_EXAM_MESSAGE);
@@ -178,11 +181,12 @@ public class MainController {
             return;
         }
         // Settings may have changed on disk while the dialog was open; never run on invalid ones.
-        if (!checkSettings()) {
+        Optional<StationPaths> runPaths = checkSettings();
+        if (runPaths.isEmpty()) {
             updatePrepareButton();
             return;
         }
-        startRun();
+        startRun(runPaths.get());
     }
 
     @FXML
@@ -193,21 +197,19 @@ public class MainController {
         App.setRoot("settings");
     }
 
-    /** Re-loads and re-validates the settings, updates {@code settingsLabel}, and returns whether they are valid. */
-    private boolean checkSettings() {
-        Optional<String> problem = settingsProblem();
-        settingsValid = problem.isEmpty();
-        settingsLabel.setText(problem.map(p -> INVALID_SETTINGS_PREFIX + p + INVALID_SETTINGS_SUFFIX).orElse(""));
-        return settingsValid;
-    }
-
-    /** The load error, or the first validator message; empty when the settings are usable. */
-    private Optional<String> settingsProblem() {
+    /**
+     * Re-loads and re-validates the settings, updates {@code validatedPaths} and {@code settingsLabel}, and returns
+     * the validated snapshot (empty when the settings are unusable).
+     */
+    private Optional<StationPaths> checkSettings() {
         LoadResult result = settingsStore.load();
-        if (!result.isOk()) {
-            return result.error();
-        }
-        return pathValidator.validate(result.paths().get()).stream().findFirst();
+        // The load error, or the first validator message; empty when the settings are usable.
+        Optional<String> problem = result.isOk()
+                ? pathValidator.validate(result.paths().get()).stream().findFirst()
+                : result.error();
+        validatedPaths = problem.isEmpty() ? result.paths() : Optional.empty();
+        settingsLabel.setText(problem.map(p -> INVALID_SETTINGS_PREFIX + p + INVALID_SETTINGS_SUFFIX).orElse(""));
+        return validatedPaths;
     }
 
     private String confirmationText(Exam exam) {
@@ -239,7 +241,11 @@ public class MainController {
         return alert.showAndWait().filter(prepareType::equals).isPresent();
     }
 
-    private void startRun() {
+    /**
+     * @param paths the settings snapshot validated right after confirmation. Not used yet: FR-005+ step handlers
+     *              must receive this snapshot and never re-read {@code settings.properties} (impl-review F6).
+     */
+    private void startRun(StationPaths paths) {
         // Flag goes up before the background work starts, so the close guard has no gap.
         preparationRunning.set(true);
         setControlsDisabled(true);
@@ -314,7 +320,7 @@ public class MainController {
     }
 
     private void updatePrepareButton() {
-        prepareButton.setDisable(currentPlan.isEmpty() || preparationRunning.get() || !settingsValid);
+        prepareButton.setDisable(currentPlan.isEmpty() || preparationRunning.get() || validatedPaths.isEmpty());
     }
 
     private void showMessage(String message) {

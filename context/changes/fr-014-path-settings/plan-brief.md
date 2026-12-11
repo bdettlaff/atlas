@@ -30,11 +30,11 @@ An "Ustawienia" screen shows the four paths with defaults, folder pickers, reset
 
 **In scope:** `pl.atlas.settings` (SystemLocations, StationPaths, PathValidator, SettingsStore) + tests; settings screen; "Ustawienia" button; gating of Przygotuj.
 
-**Out of scope:** project names (FR-013), steps using the paths (FR-005+), network-path restrictions, resolving junctions/OneDrive redirects.
+**Out of scope:** project names (FR-013), steps using the paths (FR-005+), restrictions on genuine network shares (loopback and admin `$` shares are rejected — impl-review F2).
 
 ## Architecture / Approach
 
-JavaFX-free validator and store with an injectable `SystemLocations` (tests use a temp tree). `App` creates them and injects into `MainController` and a new `SettingsController`. The main screen validates on open, on refresh, and once more right before starting a run.
+JavaFX-free validator and store with an injectable `SystemLocations` (tests use a temp tree). `App` creates them and injects into `MainController` and a new `SettingsController`. The main screen validates on open and once more right before starting a run (not on every selection change — impl-review F5). Rules are checked on both the path text and the real path of its deepest existing folder (impl-review F1).
 
 ## Phases at a Glance
 
@@ -48,9 +48,10 @@ JavaFX-free validator and store with an injectable `SystemLocations` (tests use 
 
 ## Open Risks & Assumptions
 
-- Junctions/symlinks/OneDrive-redirected Desktop are compared by path text, not resolved; a junction could point a "safe" path at a protected one.
+- Real paths are resolved only for the existing part of a path; a junction created *after* validation (between the check and a step) is not caught — FR-005+ handlers must re-check right before deleting. Other aliases of this machine (its LAN IP, full DNS name, other 127.x addresses) are not recognised by the UNC rule.
 - FR-013 (project names) must add "screenshots folder ≠ a project folder name"; FR-015 must make sure the desktop "bootstrap" folder is not the screenshots folder.
 - Steps don't use the paths yet; FR-005+ handlers must take `StationPaths` from the validated settings, not re-read raw values.
+- FR-005+ handlers must receive the `StationPaths` snapshot validated right before the run (impl-review F6) and never re-read `settings.properties`; validation must use the same two-layer (text + real path) rules (impl-review F1).
 
 ## Success Criteria (Summary)
 

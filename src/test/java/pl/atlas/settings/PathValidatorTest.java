@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -227,5 +228,142 @@ class PathValidatorTest {
         Path working = root.resolve("nowy-roboczy");
         assertEquals(List.of(), validate(xampp, working.resolve("screeny"), templates, working));
         assertFalse(Files.exists(working));
+    }
+
+    // --- aliases Windows resolves when opening a path (F1) ---
+
+    private static String badName(String field, String name) {
+        return field + ": nazwa „" + name + "” jest niedozwolona (kropka/spacja na końcu lub znak ~)";
+    }
+
+    @Test
+    void trailingDotElementRejected() {
+        assertContains(withWorking(Path.of("C:/Windows.")), badName("Folder roboczy", "Windows."));
+        assertContains(withWorking(Path.of("C:/Windows./Temp")), badName("Folder roboczy", "Windows."));
+        assertContains(validate(xampp, screenshots, templates.resolve("a."), desktop),
+                badName("Folder szablonów", "a."));
+    }
+
+    @Test
+    void shortNameElementRejected() {
+        assertContains(withWorking(root.resolve("AB~1").resolve("x")), badName("Folder roboczy", "AB~1"));
+    }
+
+    @Test
+    void trailingDotResolvedToRealWindowsRejected() {
+        Path realWindows = Path.of("C:", "Windows");
+        Assumptions.assumeTrue(Files.isDirectory(realWindows));
+        PathValidator real = new PathValidator(new SystemLocations(locations.userProfile(), realWindows,
+                locations.programFiles(), locations.programFilesX86(), locations.programData()));
+        List<String> errors = real.validate(new StationPaths(xampp, screenshots, templates,
+                Path.of("C:/Windows./Temp/atlas")));
+        assertContains(errors, "Folder roboczy: ścieżka leży w lokalizacji systemowej (" + realWindows.toAbsolutePath()
+                + ") i jest niedozwolona");
+    }
+
+    @Test
+    void pathThroughJunctionCheckedAgainstTarget() throws IOException, InterruptedException {
+        Path windows = Files.createDirectories(locations.windows());
+        Path link = junction(root.resolve("skrot"), windows);
+        assertContains(withWorking(link.resolve("sub")),
+                "Folder roboczy: ścieżka leży w lokalizacji systemowej (" + windows + ") i jest niedozwolona");
+    }
+
+    @Test
+    void overlapThroughJunctionRejected() throws IOException, InterruptedException {
+        Path link = junction(root.resolve("xampp-skrot"), xampp);
+        assertContains(validate(xampp, link.resolve("screeny"), templates, desktop),
+                "Folder XAMPP nie może zawierać folderu ze screenami");
+    }
+
+    @Test
+    void realPathComparisonIsCaseInsensitiveAndReportedOnce() throws IOException {
+        Files.createDirectories(root.resolve("windows")); // on-disk case differs from locations.windows()
+        String expected = "Folder roboczy: ścieżka leży w lokalizacji systemowej (" + locations.windows()
+                + ") i jest niedozwolona";
+        List<String> errors = withWorking(root.resolve("WINDOWS").resolve("sub"));
+        assertContains(errors, expected);
+        assertEquals(1, errors.stream().filter(expected::equals).count(), errors::toString);
+    }
+
+    /** Creates a directory junction (no admin rights needed); skips the test when that is not possible. */
+    private static Path junction(Path link, Path target) throws IOException, InterruptedException {
+        int exit;
+        try {
+            Process process = new ProcessBuilder("cmd", "/c", "mklink", "/J", link.toString(), target.toString())
+                    .redirectErrorStream(true)
+                    .start();
+            process.getInputStream().readAllBytes();
+            exit = process.waitFor();
+        } catch (IOException e) {
+            exit = -1;
+        }
+        Assumptions.assumeTrue(exit == 0 && Files.isDirectory(link), "mklink /J not available");
+        return link;
+    }
+
+    // --- UNC paths to this computer (F2) ---
+
+    @Test
+    void loopbackAndAdminShareUncRejected() {
+        PathValidator named = new PathValidator(new SystemLocations(locations.userProfile(), locations.windows(),
+                locations.programFiles(), locations.programFilesX86(), locations.programData(), "STANOWISKO-7",
+                List.of(), List.of(), List.of()));
+        String expected = "Folder ze screenami: ścieżka sieciowa do tego komputera lub udział administracyjny ($) "
+                + "jest niedozwolona";
+        for (String unc : List.of("\\\\localhost\\C$\\x", "\\\\127.0.0.1\\share\\x", "\\\\stanowisko-7\\share\\x",
+                "\\\\server\\D$\\x")) {
+            List<String> errors = named.validate(new StationPaths(xampp, Path.of(unc), templates, desktop));
+            assertEquals(List.of(expected), errors, unc);
+        }
+    }
+
+    @Test
+    void networkShareAllowedForScreenshots() {
+        assertEquals(List.of(), validate(xampp, Path.of("\\\\server\\share\\x"), templates, desktop));
+    }
+
+    // --- other user profiles (F3) ---
+
+    @Test
+    void otherProfilesRejected() {
+        for (Path p : List.of(locations.profilesRoot().resolve("Public").resolve("x"),
+                locations.profilesRoot().resolve("Other").resolve("Desktop"))) {
+            assertContains(withWorking(p), "Folder roboczy: folder innego profilu użytkownika (" + p
+                    + ") jest niedozwolony");
+        }
+        assertEquals(List.of(), validate(xampp, locations.userProfile().resolve("Desktop").resolve("screeny"),
+                templates, root.resolve("praca")));
+    }
+
+    // --- fixed protected locations (F4) ---
+
+    @Test
+    void extraProtectedRootsApplied() {
+        Path win2 = root.resolve("Win2");
+        Path data2 = root.resolve("Data2");
+        Path users2 = root.resolve("Users2");
+        validator = new PathValidator(new SystemLocations(locations.userProfile(), locations.windows(),
+                locations.programFiles(), locations.programFilesX86(), locations.programData(), "",
+                List.of(win2), List.of(data2), List.of(users2)));
+        assertContains(withWorking(win2), "Folder roboczy: ścieżka systemowa (" + win2 + ") jest niedozwolona");
+        assertContains(withWorking(win2.resolve("x")),
+                "Folder roboczy: ścieżka leży w lokalizacji systemowej (" + win2 + ") i jest niedozwolona");
+        assertContains(withWorking(data2), "Folder roboczy: ścieżka systemowa (" + data2 + ") jest niedozwolona");
+        assertEquals(List.of(), withWorking(data2.resolve("x")));
+        assertContains(withWorking(users2), "Folder roboczy: ścieżka systemowa (" + users2 + ") jest niedozwolona");
+        Path otherProfile = users2.resolve("anna");
+        assertContains(withWorking(otherProfile),
+                "Folder roboczy: folder innego profilu użytkownika (" + otherProfile + ") jest niedozwolony");
+    }
+
+    @Test
+    void environmentLocationsIncludeFixedDefaults() {
+        SystemLocations env = SystemLocations.fromEnvironment();
+        assertTrue(env.notInside().containsAll(List.of(Path.of("C:\\Windows"), Path.of("C:\\Program Files"),
+                Path.of("C:\\Program Files (x86)"))), env.notInside()::toString);
+        assertTrue(env.notEqualOrContain().containsAll(List.of(Path.of("C:\\ProgramData"), Path.of("C:\\Users"))),
+                env.notEqualOrContain()::toString);
+        assertTrue(env.profilesRoots().contains(Path.of("C:\\Users")), env.profilesRoots()::toString);
     }
 }
