@@ -210,13 +210,13 @@ None — new file `%PROGRAMDATA%\Atlas\settings.properties`; absence means defau
 
 #### Automated
 
-- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test` — 913cd8d
 
 #### Manual
 
-- [x] 2.2 Ustawienia opens with current paths; Wróć returns to the main screen
-- [x] 2.3 C:\ or C:\Windows as working folder is refused with a reason
-- [x] 2.4 Templates inside working folder refused; screenshots inside working folder accepted
-- [x] 2.5 Templates folder missing a subfolder is refused naming it
-- [x] 2.6 Invalid stored settings block Przygotuj with the reason; fixing re-enables it
-- [x] 2.7 Przywróć domyślne fills defaults without saving
+- [x] 2.2 Ustawienia opens with current paths; Wróć returns to the main screen — 913cd8d
+- [x] 2.3 C:\ or C:\Windows as working folder is refused with a reason — 913cd8d
+- [x] 2.4 Templates inside working folder refused; screenshots inside working folder accepted — 913cd8d
+- [x] 2.5 Templates folder missing a subfolder is refused naming it — 913cd8d
+- [x] 2.6 Invalid stored settings block Przygotuj with the reason; fixing re-enables it — 913cd8d
+- [x] 2.7 Przywróć domyślne fills defaults without saving — 913cd8d
