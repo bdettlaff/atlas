@@ -1,10 +1,10 @@
 ---
 change_id: fr-003-exam-selection
 title: Fr 003 exam selection
-status: impl_reviewed
+status: archived
 created: 2026-12-11
 updated: 2026-12-11
-archived_at: null
+archived_at: 2026-12-11T09:47:50Z
 ---
 
 ## Notes
