@@ -1,10 +1,10 @@
 ---
 change_id: fr-004-prepare-confirm
 title: Przygotuj button with confirmation running the displayed step list (FR-004)
-status: impl_reviewed
+status: archived
 created: 2026-12-11
 updated: 2026-12-11
-archived_at: null
+archived_at: 2026-12-11T11:47:28Z
 ---
 
 ## Notes
