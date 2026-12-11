@@ -253,14 +253,14 @@ None — no existing stored data.
 
 #### Automated
 
-- [x] 2.1 Project compiles and tests pass: `mvn -q test`
-- [x] 2.2 No references to the removed placeholder views remain
+- [x] 2.1 Project compiles and tests pass: `mvn -q test` — 0594469
+- [x] 2.2 No references to the removed placeholder views remain — 0594469
 
 #### Manual
 
-- [x] 2.3 Fresh station shows setup; invalid input and mismatches show messages; valid input opens main view
-- [x] 2.4 Restart shows lock screen; correct PIN opens main, wrong PIN shows error
-- [x] 2.5 Wrong-attempt delay sequence 5 s / 10 s / 30 s works and resets on success
-- [x] 2.6 Deleted security file with marker kept shows tamper lock, no setup
-- [x] 2.7 README reset procedure brings back setup
-- [x] 2.8 Security file contains only hashes
+- [x] 2.3 Fresh station shows setup; invalid input and mismatches show messages; valid input opens main view — 0594469
+- [x] 2.4 Restart shows lock screen; correct PIN opens main, wrong PIN shows error — 0594469
+- [x] 2.5 Wrong-attempt delay sequence 5 s / 10 s / 30 s works and resets on success — 0594469
+- [x] 2.6 Deleted security file with marker kept shows tamper lock, no setup — 0594469
+- [x] 2.7 README reset procedure brings back setup — 0594469
+- [x] 2.8 Security file contains only hashes — 0594469

@@ -1,7 +1,7 @@
 ---
 change_id: fr-001-pin-unlock
 title: Odblokowanie aplikacji wspólnym PIN-em nauczyciela (FR-001)
-status: implementing
+status: implemented
 created: 2026-12-11
 updated: 2026-12-11
 archived_at: null
