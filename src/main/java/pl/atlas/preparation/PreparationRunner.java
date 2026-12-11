@@ -45,12 +45,13 @@ public final class PreparationRunner {
         try {
             handler.run(step);
             return StepResult.ok(step);
-        } catch (Exception e) {
+        } catch (Exception | LinkageError | StackOverflowError e) {
+            // Errors a handler can realistically raise (e.g. a missing driver class) stay isolated to their step too.
             return StepResult.error(step, reasonOf(e));
         }
     }
 
-    private static String reasonOf(Exception e) {
+    private static String reasonOf(Throwable e) {
         String message = e.getMessage();
         return message == null || message.isBlank() ? e.getClass().getSimpleName() : message;
     }

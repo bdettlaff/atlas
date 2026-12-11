@@ -1,6 +1,7 @@
 package pl.atlas;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
@@ -40,12 +41,14 @@ public class MainController {
 
     private static final String NO_EXAM_MESSAGE = "Wybierz egzamin";
     private static final String RUN_FAILED_MESSAGE = "Przygotowanie przerwane z powodu nieoczekiwanego błędu.";
+    private static final String INTERRUPTED_REASON = "przerwano";
 
     private final PreparationRunner runner;
     private final BooleanProperty preparationRunning;
     private final Map<Exam, RadioButton> examRadios = new EnumMap<>(Exam.class);
     private final Map<Inf04Part, CheckBox> partChecks = new EnumMap<>(Inf04Part.class);
     private final List<Label> statusLabels = new ArrayList<>();
+    private final BitSet finishedSteps = new BitSet();
     private List<PreparationStep> currentPlan = List.of();
 
     @FXML
@@ -181,9 +184,11 @@ public class MainController {
         if (prepareButton.getScene() != null) {
             alert.initOwner(prepareButton.getScene().getWindow());
         }
-        // Enter must cancel: a destructive action needs an explicit click.
+        // Enter and Space must cancel: a destructive action needs an explicit click.
+        Button cancelButton = (Button) alert.getDialogPane().lookupButton(cancelType);
         ((Button) alert.getDialogPane().lookupButton(prepareType)).setDefaultButton(false);
-        ((Button) alert.getDialogPane().lookupButton(cancelType)).setDefaultButton(true);
+        cancelButton.setDefaultButton(true);
+        alert.setOnShown(e -> Platform.runLater(cancelButton::requestFocus));
         return alert.showAndWait().filter(prepareType::equals).isPresent();
     }
 
@@ -192,6 +197,7 @@ public class MainController {
         preparationRunning.set(true);
         setControlsDisabled(true);
         summaryLabel.setText("");
+        finishedSteps.clear();
         String pending = StepStatus.PENDING.displayName();
         statusLabels.forEach(label -> label.setText(pending));
 
@@ -205,7 +211,16 @@ public class MainController {
             }
         };
         task.setOnSucceeded(e -> finishRun(PreparationRunner.summary(task.getValue())));
-        task.setOnFailed(e -> finishRun(RUN_FAILED_MESSAGE));
+        task.setOnFailed(e -> {
+            Throwable failure = task.getException();
+            if (failure != null) {
+                failure.printStackTrace();
+            }
+            markUnfinishedAsInterrupted();
+            finishRun(RUN_FAILED_MESSAGE + (failure == null ? ""
+                    : " (" + failure.getClass().getSimpleName()
+                    + (failure.getMessage() == null ? "" : ": " + failure.getMessage()) + ")"));
+        });
 
         Thread thread = new Thread(task, "atlas-preparation");
         thread.setDaemon(true);
@@ -218,6 +233,15 @@ public class MainController {
             return;
         }
         statusLabels.get(index).setText(statusText(result));
+        if (result.status() == StepStatus.OK || result.status() == StepStatus.ERROR) {
+            finishedSteps.set(index);
+        }
+    }
+
+    private void markUnfinishedAsInterrupted() {
+        for (int i = finishedSteps.nextClearBit(0); i < statusLabels.size(); i = finishedSteps.nextClearBit(i + 1)) {
+            statusLabels.get(i).setText(StepStatus.ERROR.displayName() + ": " + INTERRUPTED_REASON);
+        }
     }
 
     private static String statusText(StepResult result) {

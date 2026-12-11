@@ -63,6 +63,21 @@ class PreparationRunnerTest {
     }
 
     @Test
+    void linkageErrorInHandlerIsIsolatedToItsStep() {
+        Map<StepKind, StepHandler> handlers = allLogging();
+        handlers.put(StepKind.MYSQL_CLEAN, step -> {
+            calls.add(step.id());
+            throw new NoClassDefFoundError("com/mysql/cj/jdbc/Driver");
+        });
+
+        List<StepResult> results = new PreparationRunner(handlers).run(COMMON, r -> { });
+
+        assertEquals(List.of(StepStatus.ERROR, StepStatus.OK, StepStatus.OK), statuses(results));
+        assertEquals(Optional.of("com/mysql/cj/jdbc/Driver"), results.get(0).reason());
+        assertEquals(List.of("mysql-clean", "screenshots-clean", "bootstrap-recreate"), calls);
+    }
+
+    @Test
     void missingHandlerIsNotImplementedError() {
         Map<StepKind, StepHandler> handlers = allLogging();
         handlers.remove(StepKind.BOOTSTRAP_RECREATE);
