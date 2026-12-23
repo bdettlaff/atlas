@@ -17,6 +17,7 @@ import pl.atlas.settings.PathValidator;
 import pl.atlas.settings.SettingsStore;
 import pl.atlas.settings.SystemLocations;
 import pl.atlas.steps.BootstrapStep;
+import pl.atlas.steps.ScreenshotsCleanStep;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -41,7 +42,9 @@ public class App extends Application {
         securityStore = SecurityStore.createDefault();
         throttle = new AttemptThrottle(Clock.systemUTC());
         // Later changes register step handlers here.
-        preparationRunner = new PreparationRunner(Map.of(StepKind.BOOTSTRAP_RECREATE, new BootstrapStep()));
+        preparationRunner = new PreparationRunner(Map.of(
+                StepKind.SCREENSHOTS_CLEAN, new ScreenshotsCleanStep(),
+                StepKind.BOOTSTRAP_RECREATE, new BootstrapStep()));
         preparationRunning = new SimpleBooleanProperty(false);
         systemLocations = SystemLocations.fromEnvironment();
         settingsStore = SettingsStore.createDefault();
