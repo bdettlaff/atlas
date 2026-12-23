@@ -197,11 +197,11 @@ None.
 
 #### Automated
 
-- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test` — 86ec3ff
 
 #### Manual
 
-- [x] 2.2 Non-empty template: step OK and Desktop\bootstrap matches the template
-- [x] 2.3 Extra file in Desktop\bootstrap is removed by the next run
-- [x] 2.4 Empty template: BŁĄD and Desktop\bootstrap unchanged
-- [x] 2.5 Locked file: BŁĄD, Desktop\bootstrap unchanged, no bootstrap.atlas-nowy left
+- [x] 2.2 Non-empty template: step OK and Desktop\bootstrap matches the template — 86ec3ff
+- [x] 2.3 Extra file in Desktop\bootstrap is removed by the next run — 86ec3ff
+- [x] 2.4 Empty template: BŁĄD and Desktop\bootstrap unchanged — 86ec3ff
+- [x] 2.5 Locked file: BŁĄD, Desktop\bootstrap unchanged, no bootstrap.atlas-nowy left — 86ec3ff

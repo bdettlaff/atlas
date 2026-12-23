@@ -1,7 +1,7 @@
 ---
 change_id: fr-015-bootstrap-folder
 title: Recreate the desktop bootstrap folder from the template (FR-015)
-status: implementing
+status: implemented
 created: 2026-12-11
 updated: 2026-12-23
 archived_at: null
