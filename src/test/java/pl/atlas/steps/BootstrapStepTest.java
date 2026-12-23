@@ -100,6 +100,25 @@ class BootstrapStepTest {
     }
 
     @Test
+    void templateLinkedIntoWorkingIsErrorAndNothingTouched() throws Exception {
+        Path bootstrap = working.resolve("bootstrap");
+        write(bootstrap.resolve("praca-ucznia.html"), "<html>");
+        Files.delete(template);
+
+        for (Path linkTarget : new Path[] {bootstrap, working}) {
+            SafeFilesTest.junction(template, linkTarget);
+
+            Exception e = assertThrows(Exception.class, this::run);
+
+            assertTrue(e.getMessage().startsWith("Szablon bootstrap nie może leżeć w folderze roboczym ani go "
+                    + "zawierać ("), e.getMessage());
+            assertEquals(Set.of("praca-ucznia.html"), listing(bootstrap));
+            assertNoSiblings();
+            Files.delete(template); // removes only the junction
+        }
+    }
+
+    @Test
     void emptyTemplateIsErrorAndExistingFolderUnchanged() throws IOException {
         Files.createDirectories(template.resolve("pusty-podfolder"));
         Path bootstrap = working.resolve("bootstrap");
@@ -109,6 +128,7 @@ class BootstrapStepTest {
 
         assertEquals("Szablon bootstrap jest pusty (" + template + ")", e.getMessage());
         assertEquals(Set.of("praca-ucznia.html"), listing(bootstrap));
+        assertEquals("<html>", Files.readString(bootstrap.resolve("praca-ucznia.html")));
         assertNoSiblings();
     }
 

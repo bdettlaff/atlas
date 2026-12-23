@@ -68,7 +68,20 @@ class SafeFilesTest {
     }
 
     @Test
-    void deleteTreeOnJunctionDeletesOnlyTheJunction() throws IOException, InterruptedException {
+    void deleteTreeClearsReadOnlyDirectories() throws IOException {
+        Path tree = root.resolve("drzewo");
+        Path dir = write(tree.resolve("tylko-odczyt").resolve("a.txt"), "a").getParent();
+        DosFileAttributeView dos = Files.getFileAttributeView(dir, DosFileAttributeView.class);
+        Assumptions.assumeTrue(dos != null, "DOS attributes not available");
+        dos.setReadOnly(true);
+
+        SafeFiles.deleteTree(tree);
+
+        assertFalse(Files.exists(tree));
+    }
+
+    @Test
+    void deleteTreeOnJunctionDeletesOnlyTheJunction()throws IOException, InterruptedException {
         Path outside = outsideWithFile();
         Path link = junction(root.resolve("skrot"), outside);
 

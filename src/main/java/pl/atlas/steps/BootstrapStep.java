@@ -37,13 +37,30 @@ public final class BootstrapStep implements StepHandler {
         }
 
         Path working = paths.working();
-        Files.createDirectories(working);
-        Path target = checkedChild(working, FOLDER);
-        Path fresh = checkedChild(working, NEW_FOLDER);
-        Path old = checkedChild(working, OLD_FOLDER);
+        try {
+            Files.createDirectories(working);
+        } catch (IOException e) {
+            throw new IOException("Nie można utworzyć folderu roboczego (" + reasonOf(e) + ")", e);
+        }
+        // FR-014 validates only the templates root; a link at templates\bootstrap could still point into working
+        Path realTemplate = template.toRealPath();
+        Path realWorking = working.toRealPath();
+        if (realTemplate.startsWith(realWorking) || realWorking.startsWith(realTemplate)) {
+            throw new IOException("Szablon bootstrap nie może leżeć w folderze roboczym ani go zawierać ("
+                    + realTemplate + ")");
+        }
+        // Any of these may be a link planted after validation: SafeFiles deletes and Files.move renames only the entry
+        Path target = working.resolve(FOLDER);
+        Path fresh = working.resolve(NEW_FOLDER);
+        Path old = working.resolve(OLD_FOLDER);
 
-        SafeFiles.deleteTree(fresh);
-        SafeFiles.deleteTree(old);
+        try {
+            SafeFiles.deleteTree(fresh);
+            SafeFiles.deleteTree(old);
+        } catch (IOException e) {
+            throw new IOException("Nie udało się usunąć pozostałości poprzedniego przygotowania (" + reasonOf(e) + ")",
+                    e);
+        }
 
         try {
             SafeFiles.copyTree(template, fresh);
@@ -66,7 +83,10 @@ public final class BootstrapStep implements StepHandler {
             Files.move(fresh, target);
         } catch (IOException e) {
             restoreOriginal(old, target, e);
-            deleteCreated(fresh, e);
+            // Without a bootstrap folder in place, the fresh copy is the best the station has; the next run clears it.
+            if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+                deleteCreated(fresh, e);
+            }
             throw new IOException("Nie udało się umieścić nowego folderu bootstrap (" + reasonOf(e) + ")", e);
         }
 
@@ -76,20 +96,6 @@ public final class BootstrapStep implements StepHandler {
             throw new IOException("Nowy folder bootstrap gotowy, ale nie udało się usunąć poprzedniego ("
                     + reasonOf(e) + ")", e);
         }
-    }
-
-    /**
-     * Re-checks, right before touching anything, that {@code working\name} really lies in the working folder:
-     * the real path of its parent must equal the real path of the working folder and its name must be exactly
-     * {@code name}.
-     */
-    private static Path checkedChild(Path working, String name) throws IOException {
-        Path child = working.resolve(name);
-        if (!name.equals(child.getFileName().toString())
-                || !child.getParent().toRealPath().equals(working.toRealPath())) {
-            throw new IOException("Nieprawidłowa lokalizacja folderu " + name + " (" + child + ")");
-        }
-        return child;
     }
 
     /** Puts the original folder back after a failed swap; best effort, any failure is attached to {@code cause}. */

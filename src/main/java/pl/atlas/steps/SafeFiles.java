@@ -30,19 +30,22 @@ public final class SafeFiles {
      * Deletes {@code root} and everything below it. No-op when {@code root} does not exist. When {@code root} itself
      * is a link (symlink or junction), only the link entry is deleted. Inside the tree, every link — including any
      * directory whose real path is not where the walk expects it, i.e. outside the real path of {@code root} — is
-     * deleted as an entry without descending into it. A read-only file is made writable when its delete is denied.
+     * deleted as an entry without descending into it. A read-only file or directory is made writable when its delete
+     * is denied.
      */
     public static void deleteTree(Path root) throws IOException {
         Objects.requireNonNull(root, "root");
         if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) {
             return;
         }
-        if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS) || isLinkedAway(root, expectedRealPath(root))) {
+        // The walk starts from the same real path the link check accepted, so a swap in between cannot redirect it.
+        Path realRoot = Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(root)
+                ? realPathOrNull(root) : null;
+        if (realRoot == null || !realRoot.equals(expectedRealPath(root))) {
             deleteEntry(root);
             return;
         }
-        Path realRoot = root.toRealPath();
-        Files.walkFileTree(realRoot, new SimpleFileVisitor<>() {
+        Files.walkFileTree(realRoot,new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
                 if (isLinkedAway(dir, dir)) {
@@ -63,7 +66,7 @@ public final class SafeFiles {
                 if (exc != null) {
                     throw exc;
                 }
-                Files.delete(dir);
+                deleteEntry(dir);
                 return FileVisitResult.CONTINUE;
             }
         });
@@ -134,6 +137,15 @@ public final class SafeFiles {
         return real;
     }
 
+    /** Real path of {@code path}; null when it cannot be resolved (e.g. a dangling junction). */
+    private static Path realPathOrNull(Path path) {
+        try {
+            return path.toRealPath();
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     /** Real path of the parent resolved with the entry's own name; null when the parent cannot be resolved. */
     private static Path expectedRealPath(Path path) {
         Path parent = path.toAbsolutePath().getParent();
@@ -162,7 +174,11 @@ public final class SafeFiles {
         }
     }
 
-    /** Deletes one entry (file, link or empty directory), clearing the read-only attribute if that blocks it. */
+    /**
+     * Deletes one entry (file, link or empty directory), clearing the read-only attribute if that blocks it. For a
+     * hard link that attribute is shared with every other link to the same file, which therefore stays writable
+     * (its contents are never touched).
+     */
     private static void deleteEntry(Path path) throws IOException {
         try {
             Files.delete(path);
