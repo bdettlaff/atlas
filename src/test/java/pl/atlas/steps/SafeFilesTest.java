@@ -115,6 +115,29 @@ class SafeFilesTest {
         assertFalse(Files.exists(tree, LinkOption.NOFOLLOW_LINKS));
     }
 
+    // --- isLink ---
+
+    @Test
+    void isLinkFalseForPlainDirectoryFileAndMissingPath() throws IOException {
+        Path dir = Files.createDirectories(root.resolve("katalog"));
+        Path file = write(dir.resolve("plik.txt"), "x");
+
+        assertFalse(SafeFiles.isLink(dir));
+        assertFalse(SafeFiles.isLink(file));
+        assertFalse(SafeFiles.isLink(root.resolve("brak")));
+    }
+
+    @Test
+    void isLinkTrueForJunctionAndPathThroughIt() throws IOException, InterruptedException {
+        Path outside = outsideWithFile();
+        Path link = junction(root.resolve("skrot"), outside);
+
+        assertTrue(SafeFiles.isLink(link));
+        // a directory reached through a junction on its parent is reached directly from that parent's real path
+        Files.createDirectories(outside.resolve("sub"));
+        assertFalse(SafeFiles.isLink(link.resolve("sub")));
+    }
+
     // --- copyTree ---
 
     @Test

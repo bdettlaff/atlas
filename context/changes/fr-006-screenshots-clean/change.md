@@ -1,7 +1,7 @@
 ---
 change_id: fr-006-screenshots-clean
 title: Clean the screenshots folder as the SCREENSHOTS_CLEAN step handler (FR-006)
-status: plan_reviewed
+status: implementing
 created: 2026-12-23
 updated: 2026-12-23
 archived_at: null

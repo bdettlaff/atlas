@@ -27,6 +27,27 @@ public final class SafeFiles {
     }
 
     /**
+     * Whether {@code path} is a link in the sense {@link #deleteTree} uses: a symbolic link, or a directory whose real
+     * path differs from the real path of its parent resolved with its own name (a junction, also one planted on the
+     * path itself), or one whose real path cannot be resolved (e.g. a dangling junction). False for a regular file or
+     * directory reached directly, for a filesystem root, and for a path that does not exist.
+     */
+    public static boolean isLink(Path path) {
+        Objects.requireNonNull(path, "path");
+        if (Files.isSymbolicLink(path)) {
+            return true;
+        }
+        if (!Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        if (path.toAbsolutePath().getParent() == null) {
+            return false;
+        }
+        Path real = realPathOrNull(path);
+        return real == null || !real.equals(expectedRealPath(path));
+    }
+
+    /**
      * Deletes {@code root} and everything below it. No-op when {@code root} does not exist. When {@code root} itself
      * is a link (symlink or junction), only the link entry is deleted. Inside the tree, every link — including any
      * directory whose real path is not where the walk expects it, i.e. outside the real path of {@code root} — is
