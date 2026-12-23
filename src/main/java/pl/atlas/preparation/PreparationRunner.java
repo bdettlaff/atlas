@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+import pl.atlas.settings.StationPaths;
+
 /**
  * Runs preparation steps in order with one {@link StepHandler} per {@link StepKind}. A failing step never stops
  * the following ones.
@@ -22,28 +24,29 @@ public final class PreparationRunner {
 
     /**
      * For each step emits {@link StepStatus#RUNNING}, runs its handler and emits the final result.
-     * Returns the final results in step order (unmodifiable).
+     * Every handler receives the same {@code paths}. Returns the final results in step order (unmodifiable).
      */
-    public List<StepResult> run(List<PreparationStep> steps, Consumer<StepResult> progress) {
+    public List<StepResult> run(List<PreparationStep> steps, StationPaths paths, Consumer<StepResult> progress) {
         Objects.requireNonNull(steps, "steps");
+        Objects.requireNonNull(paths, "paths");
         Objects.requireNonNull(progress, "progress");
         List<StepResult> results = new ArrayList<>(steps.size());
         for (PreparationStep step : steps) {
             progress.accept(StepResult.running(step));
-            StepResult result = execute(step);
+            StepResult result = execute(step, paths);
             progress.accept(result);
             results.add(result);
         }
         return List.copyOf(results);
     }
 
-    private StepResult execute(PreparationStep step) {
+    private StepResult execute(PreparationStep step, StationPaths paths) {
         StepHandler handler = handlers.get(step.kind());
         if (handler == null) {
             return StepResult.error(step, NOT_IMPLEMENTED);
         }
         try {
-            handler.run(step);
+            handler.run(step, paths);
             return StepResult.ok(step);
         } catch (Exception | LinkageError | StackOverflowError e) {
             // Errors a handler can realistically raise (e.g. a missing driver class) stay isolated to their step too.

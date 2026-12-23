@@ -242,8 +242,8 @@ public class MainController {
     }
 
     /**
-     * @param paths the settings snapshot validated right after confirmation. Not used yet: FR-005+ step handlers
-     *              must receive this snapshot and never re-read {@code settings.properties} (impl-review F6).
+     * @param paths the settings snapshot validated right after confirmation; passed to every step handler, which
+     *              must never re-read {@code settings.properties} (impl-review F6).
      */
     private void startRun(StationPaths paths) {
         // Flag goes up before the background work starts, so the close guard has no gap.
@@ -260,7 +260,7 @@ public class MainController {
         Task<List<StepResult>> task = new Task<>() {
             @Override
             protected List<StepResult> call() {
-                return runner.run(plan, progress);
+                return runner.run(plan, paths, progress);
             }
         };
         task.setOnSucceeded(e -> finishRun(PreparationRunner.summary(task.getValue())));

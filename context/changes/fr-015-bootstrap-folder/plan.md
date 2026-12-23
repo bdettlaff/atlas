@@ -186,12 +186,12 @@ None.
 
 #### Automated
 
-- [ ] 1.1 Project compiles: `mvn -q compile`
-- [ ] 1.2 All unit tests pass: `mvn -q test`
+- [x] 1.1 Project compiles: `mvn -q compile`
+- [x] 1.2 All unit tests pass: `mvn -q test`
 
 #### Manual
 
-- [ ] 1.3 Reviewer confirms the swap order and the junction handling match the plan
+- [x] 1.3 Reviewer confirms the swap order and the junction handling match the plan
 
 ### Phase 2: Wiring
 
