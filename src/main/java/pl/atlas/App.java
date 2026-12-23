@@ -9,12 +9,14 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 import pl.atlas.preparation.PreparationRunner;
+import pl.atlas.preparation.StepKind;
 import pl.atlas.security.AttemptThrottle;
 import pl.atlas.security.SecurityState;
 import pl.atlas.security.SecurityStore;
 import pl.atlas.settings.PathValidator;
 import pl.atlas.settings.SettingsStore;
 import pl.atlas.settings.SystemLocations;
+import pl.atlas.steps.BootstrapStep;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -39,7 +41,7 @@ public class App extends Application {
         securityStore = SecurityStore.createDefault();
         throttle = new AttemptThrottle(Clock.systemUTC());
         // Later changes register step handlers here.
-        preparationRunner = new PreparationRunner(Map.of());
+        preparationRunner = new PreparationRunner(Map.of(StepKind.BOOTSTRAP_RECREATE, new BootstrapStep()));
         preparationRunning = new SimpleBooleanProperty(false);
         systemLocations = SystemLocations.fromEnvironment();
         settingsStore = SettingsStore.createDefault();

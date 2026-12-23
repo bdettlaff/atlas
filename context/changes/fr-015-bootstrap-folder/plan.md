@@ -186,22 +186,22 @@ None.
 
 #### Automated
 
-- [x] 1.1 Project compiles: `mvn -q compile`
-- [x] 1.2 All unit tests pass: `mvn -q test`
+- [x] 1.1 Project compiles: `mvn -q compile` — 4c6938f
+- [x] 1.2 All unit tests pass: `mvn -q test` — 4c6938f
 
 #### Manual
 
-- [x] 1.3 Reviewer confirms the swap order and the junction handling match the plan
+- [x] 1.3 Reviewer confirms the swap order and the junction handling match the plan — 4c6938f
 
 ### Phase 2: Wiring
 
 #### Automated
 
-- [ ] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
 
 #### Manual
 
-- [ ] 2.2 Non-empty template: step OK and Desktop\bootstrap matches the template
-- [ ] 2.3 Extra file in Desktop\bootstrap is removed by the next run
-- [ ] 2.4 Empty template: BŁĄD and Desktop\bootstrap unchanged
-- [ ] 2.5 Locked file: BŁĄD, Desktop\bootstrap unchanged, no bootstrap.atlas-nowy left
+- [x] 2.2 Non-empty template: step OK and Desktop\bootstrap matches the template
+- [x] 2.3 Extra file in Desktop\bootstrap is removed by the next run
+- [x] 2.4 Empty template: BŁĄD and Desktop\bootstrap unchanged
+- [x] 2.5 Locked file: BŁĄD, Desktop\bootstrap unchanged, no bootstrap.atlas-nowy left
