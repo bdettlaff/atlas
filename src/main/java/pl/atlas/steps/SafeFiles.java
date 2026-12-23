@@ -12,6 +12,7 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.DosFileAttributeView;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Copies and deletes folder trees without ever acting through a link.
@@ -43,8 +44,21 @@ public final class SafeFiles {
         if (path.toAbsolutePath().getParent() == null) {
             return false;
         }
+        return realDirectoryUnlessLink(path).isEmpty();
+    }
+
+    /**
+     * Real path of {@code path} when it is a directory that is not a link in the sense of {@link #isLink}; empty for a
+     * link, a non-directory, a filesystem root or a missing path. Callers act on the returned path, so the value that
+     * passed the link check is the one they use and a swap in between cannot redirect them.
+     */
+    public static Optional<Path> realDirectoryUnlessLink(Path path) {
+        Objects.requireNonNull(path, "path");
+        if (!Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(path)) {
+            return Optional.empty();
+        }
         Path real = realPathOrNull(path);
-        return real == null || !real.equals(expectedRealPath(path));
+        return real != null && real.equals(expectedRealPath(path)) ? Optional.of(real) : Optional.empty();
     }
 
     /**
@@ -60,9 +74,8 @@ public final class SafeFiles {
             return;
         }
         // The walk starts from the same real path the link check accepted, so a swap in between cannot redirect it.
-        Path realRoot = Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(root)
-                ? realPathOrNull(root) : null;
-        if (realRoot == null || !realRoot.equals(expectedRealPath(root))) {
+        Path realRoot = realDirectoryUnlessLink(root).orElse(null);
+        if (realRoot == null) {
             deleteEntry(root);
             return;
         }

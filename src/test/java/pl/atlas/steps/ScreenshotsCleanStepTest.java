@@ -151,14 +151,30 @@ class ScreenshotsCleanStepTest {
 
     @Test
     void screenshotsContainingWorkingIsErrorAndNothingDeleted() throws Exception {
-        Path canary = write(working.resolve("praca-ucznia.html"), "<html>");
-        Path other = write(root.resolve("inny.txt"), "inny");
+        // XAMPP and templates stay outside, so only the working-folder rule can refuse
+        Path school = root.resolve("szkola");
+        Path deeperWorking = Files.createDirectories(school.resolve("Desktop"));
+        Path canary = write(deeperWorking.resolve("praca-ucznia.html"), "<html>");
+        Path other = write(school.resolve("inny.txt"), "inny");
 
-        Exception e = assertThrows(Exception.class, () -> run(root));
+        Exception e = assertThrows(Exception.class, () -> step.run(PreparationStep.SCREENSHOTS_CLEAN,
+                new StationPaths(xampp, school, templates, deeperWorking)));
 
-        assertTrue(e.getMessage().startsWith("Folder ze screenami nakłada się na folder"), e.getMessage());
+        assertTrue(e.getMessage().startsWith(
+                "Folder ze screenami nakłada się na folder roboczy — nic nie usunięto ("), e.getMessage());
         assertEquals("<html>", Files.readString(canary));
         assertEquals("inny", Files.readString(other));
+    }
+
+    @Test
+    void screenshotsInsideXamppIsErrorAndNothingDeleted() throws Exception {
+        Path canary = write(xampp.resolve("screeny").resolve("httpd.conf"), "conf");
+
+        Exception e = assertThrows(Exception.class, () -> run(xampp.resolve("screeny")));
+
+        assertTrue(e.getMessage().startsWith(
+                "Folder ze screenami nakłada się na folder XAMPP — nic nie usunięto ("), e.getMessage());
+        assertEquals("conf", Files.readString(canary));
     }
 
     @Test
@@ -192,6 +208,7 @@ class ScreenshotsCleanStepTest {
 
         assertTrue(e.getMessage().startsWith("Nie usunięto elementów: 1 — plik może być otwarty (pierwszy: "
                 + "otwarty.png: "), e.getMessage());
+        assertFalse(e.getMessage().contains(locked.toString()), e.getMessage()); // the reason does not repeat the path
         assertEquals(Set.of("otwarty.png"), listing(screenshots));
         assertEquals("otwarty", Files.readString(locked));
 

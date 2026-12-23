@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.DosFileAttributeView;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -136,6 +137,18 @@ class SafeFilesTest {
         // a directory reached through a junction on its parent is reached directly from that parent's real path
         Files.createDirectories(outside.resolve("sub"));
         assertFalse(SafeFiles.isLink(link.resolve("sub")));
+    }
+
+    @Test
+    void realDirectoryUnlessLinkReturnsRealPathOnlyForPlainDirectory() throws IOException, InterruptedException {
+        Path dir = Files.createDirectories(root.resolve("katalog"));
+        Path outside = outsideWithFile();
+        Path link = junction(root.resolve("skrot"), outside);
+
+        assertEquals(Optional.of(dir.toRealPath()), SafeFiles.realDirectoryUnlessLink(dir));
+        assertEquals(Optional.empty(), SafeFiles.realDirectoryUnlessLink(link));
+        assertEquals(Optional.empty(), SafeFiles.realDirectoryUnlessLink(write(dir.resolve("plik.txt"), "x")));
+        assertEquals(Optional.empty(), SafeFiles.realDirectoryUnlessLink(root.resolve("brak")));
     }
 
     // --- copyTree ---

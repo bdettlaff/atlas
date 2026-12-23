@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.DirectoryIteratorException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -20,6 +21,9 @@ import pl.atlas.settings.StationPaths;
  * as entries without touching their targets (see {@link SafeFiles}). FR-014 validates the paths once, so a junction
  * planted afterwards could still redirect the folder: right before the first delete the step therefore re-checks its
  * real location against the XAMPP, templates and working folders and lists the children from that checked real path.
+ * A junction planted on a parent of the folder is accepted by design (the folder is then reached directly from the
+ * parent's real path) and is checked only against those three folders, not against the system rules of FR-014; NIO
+ * offers no way to pin the ancestors once resolved, so this residual risk is accepted.
  * Deleting is best effort — one entry that cannot be removed (typically an open file) does not stop the others, and
  * a re-run after closing it converges to an empty folder.
  */
@@ -39,34 +43,27 @@ public final class ScreenshotsCleanStep implements StepHandler {
         } catch (IOException e) {
             throw new IOException("Nie można utworzyć folderu ze screenami (" + reasonOf(e) + ")", e);
         }
-        if (SafeFiles.isLink(screenshots)) {
-            throw new IOException("Folder ze screenami jest dowiązaniem — nic nie usunięto (" + screenshots + ")");
+        if (screenshots.toAbsolutePath().getParent() == null) {
+            throw new IOException("Folder ze screenami nie może być katalogiem głównym dysku — nic nie usunięto ("
+                    + screenshots + ")");
         }
-        if (!Files.isDirectory(screenshots, LinkOption.NOFOLLOW_LINKS)) {
+        if (!Files.isSymbolicLink(screenshots) && !Files.isDirectory(screenshots, LinkOption.NOFOLLOW_LINKS)) {
             throw new IOException("Folder ze screenami nie jest folderem (" + screenshots + ")");
         }
+        // One real path serves the link check, the overlap check and the listing, so a swap in between cannot redirect
+        Path real = SafeFiles.realDirectoryUnlessLink(screenshots).orElseThrow(() -> new IOException(
+                "Folder ze screenami jest dowiązaniem — nic nie usunięto (" + screenshots + ")"));
 
-        Path real = checkedRealPath(screenshots, paths);
+        checkOverlaps(real, paths);
         deleteChildren(real);
     }
 
-    /** Real path of the screenshots folder, refused when it overlaps a folder the preparation must not empty. */
-    private static Path checkedRealPath(Path screenshots, StationPaths paths) throws IOException {
-        Path real;
-        try {
-            real = screenshots.toRealPath();
-        } catch (IOException e) {
-            throw new IOException("Nie można ustalić położenia folderu ze screenami (" + reasonOf(e) + ")", e);
-        }
-        if (real.getParent() == null) {
-            throw new IOException("Folder ze screenami nie może być katalogiem głównym dysku — nic nie usunięto ("
-                    + real + ")");
-        }
+    /** Refuses a screenshots folder whose real path overlaps a folder the preparation must not empty. */
+    private static void checkOverlaps(Path real, StationPaths paths) throws IOException {
         checkOverlap(real, paths.xampp(), "folder XAMPP", true);
         checkOverlap(real, paths.templates(), "folder szablonów", true);
         // The screenshots folder lives inside the working folder by default, so only the reverse is an overlap
         checkOverlap(real, paths.working(), "folder roboczy", false);
-        return real;
     }
 
     private static void checkOverlap(Path real, Path other, String label, boolean refuseInside) throws IOException {
@@ -115,8 +112,16 @@ public final class ScreenshotsCleanStep implements StepHandler {
         }
         if (first != null) {
             throw new IOException("Nie usunięto elementów: " + failed + " — plik może być otwarty (pierwszy: "
-                    + firstName + ": " + reasonOf(first) + ")", first);
+                    + firstName + ": " + deleteReasonOf(first) + ")", first);
         }
+    }
+
+    /** The reason without the path, which a {@link FileSystemException} message repeats in front of it. */
+    private static String deleteReasonOf(IOException e) {
+        if (e instanceof FileSystemException f && f.getReason() != null && !f.getReason().isBlank()) {
+            return f.getReason();
+        }
+        return reasonOf(e);
     }
 
     private static String reasonOf(IOException e) {

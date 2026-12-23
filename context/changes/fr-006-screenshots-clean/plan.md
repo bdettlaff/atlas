@@ -174,13 +174,13 @@ None.
 
 #### Manual
 
-- [ ] 1.3 Reviewer confirms the re-check order and the best-effort loop match the plan
+- [x] 1.3 Reviewer confirms the re-check order and the best-effort loop match the plan
 
 ### Phase 2: Wiring
 
 #### Automated
 
-- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test` — 2148d05
 
 #### Manual
 

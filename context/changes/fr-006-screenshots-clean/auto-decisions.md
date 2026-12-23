@@ -8,3 +8,9 @@
 - plan · Validator rule screenshots ≠ working\bootstrap → not in scope (harmless overlap; keeps change to one step)
 - plan · Phases → 1. step + tests, 2. wiring (mirrors FR-015)
 - plan-review · F1 folder created before overlap re-check → documented as accepted (harmless, nothing deleted)
+- impl-review · F1 two real-path resolutions (TOCTOU) → Fix now: SafeFiles.realDirectoryUnlessLink, one real path for link check, overlap check and listing (same pattern as deleteTree)
+- impl-review · F2 containing-working test hit XAMPP branch → Fix now: working one level deeper, full message asserted
+- impl-review · F3 parent junction residual risk → documented in class Javadoc (NIO cannot pin ancestors)
+- impl-review · F4 deletion message repeated the path → Fix now: FileSystemException.getReason()
+- impl-review · F5 deleteTree duplicated link test → Fix now: deleteTree uses realDirectoryUnlessLink
+- impl-review · F6 no XAMPP-inside test → Fix now: test added
