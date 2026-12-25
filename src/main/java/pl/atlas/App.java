@@ -17,6 +17,7 @@ import pl.atlas.settings.PathValidator;
 import pl.atlas.settings.SettingsStore;
 import pl.atlas.settings.SystemLocations;
 import pl.atlas.steps.BootstrapStep;
+import pl.atlas.steps.MysqlCleanStep;
 import pl.atlas.steps.ScreenshotsCleanStep;
 
 import java.io.IOException;
@@ -43,6 +44,7 @@ public class App extends Application {
         throttle = new AttemptThrottle(Clock.systemUTC());
         // Later changes register step handlers here.
         preparationRunner = new PreparationRunner(Map.of(
+                StepKind.MYSQL_CLEAN, new MysqlCleanStep(),
                 StepKind.SCREENSHOTS_CLEAN, new ScreenshotsCleanStep(),
                 StepKind.BOOTSTRAP_RECREATE, new BootstrapStep()));
         preparationRunning = new SimpleBooleanProperty(false);
