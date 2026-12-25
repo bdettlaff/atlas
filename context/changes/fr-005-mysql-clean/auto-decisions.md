@@ -9,3 +9,10 @@
 - plan · Phases → 1. step + seam + tests, 2. wiring (mirrors FR-006)
 - plan-review · F1 client option files are compiled-in, not bin\my.ini → Fix in plan: corrected claim, localhost:3306 assumption in Open Risks
 - plan-review · F2 stderr with exit 0 → Fix in plan: success = exit 0, stderr ignored
+- impl-review · F1 target server not pinned → Fix now: --host=127.0.0.1 --protocol=TCP
+- impl-review · F2 names split on newlines with --raw → Fix now: list via HEX(SCHEMA_NAME), decode UTF-8 in Java
+- impl-review · F3 empty listing = "nothing to drop" → Fix now: error unless information_schema is listed
+- impl-review · F4 stdin write failure swallowed → Fix now: exit 0 + failed write = error
+- impl-review · F5 interrupt counted as drop failure → Fix now: rethrow InterruptedIOException
+- impl-review · F6 stream readers without timeout → Fix now: one deadline for process and readers
+- impl-review · F7 generic runner said "Klient MySQL" → Fix now: neutral "Polecenie nie zakończyło się…"

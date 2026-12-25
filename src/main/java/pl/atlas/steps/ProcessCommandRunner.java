@@ -12,11 +12,13 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Runs a command through {@link ProcessBuilder} without a shell. Standard input is written as UTF-8 and closed;
  * stdout and stderr are drained as UTF-8 on their own threads, so a chatty program cannot block on a full pipe.
- * A program that does not finish in time is destroyed forcibly together with its child processes.
+ * A program that does not finish in time (including the readers of its output) is destroyed forcibly together with
+ * its child processes.
  */
 final class ProcessCommandRunner implements CommandRunner {
 
@@ -25,28 +27,48 @@ final class ProcessCommandRunner implements CommandRunner {
         Objects.requireNonNull(command, "command");
         Objects.requireNonNull(stdin, "stdin");
         Objects.requireNonNull(timeout, "timeout");
+        long deadline = System.nanoTime() + timeout.toNanos();
         Process process = new ProcessBuilder(command).start();
         CompletableFuture<String> stdout = drain(process.getInputStream());
         CompletableFuture<String> stderr = drain(process.getErrorStream());
+        IOException writeFailure = null;
         try {
             try (OutputStream in = process.getOutputStream()) {
                 in.write(stdin.getBytes(StandardCharsets.UTF_8));
             } catch (IOException e) {
-                // The program exited or closed its input without reading it all; its exit code tells the outcome
+                // The program exited or closed its input without reading it all; judged after it exits
+                writeFailure = e;
             }
-            if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
-                destroy(process);
-                throw new IOException("Klient MySQL nie odpowiedział w ciągu " + timeout.toSeconds() + " s");
+            if (!process.waitFor(remainingNanos(deadline), TimeUnit.NANOSECONDS)) {
+                throw timedOut(process, timeout);
             }
-            return new CommandResult(process.exitValue(), stdout.get(), stderr.get());
+            String out = stdout.get(remainingNanos(deadline), TimeUnit.NANOSECONDS);
+            String err = stderr.get(remainingNanos(deadline), TimeUnit.NANOSECONDS);
+            int exitCode = process.exitValue();
+            if (exitCode == 0 && writeFailure != null) {
+                throw new IOException("Nie można przekazać danych do polecenia (" + reasonOf(writeFailure) + ")",
+                        writeFailure);
+            }
+            return new CommandResult(exitCode, out, err);
+        } catch (TimeoutException e) {
+            throw timedOut(process, timeout);
         } catch (InterruptedException e) {
             destroy(process);
             Thread.currentThread().interrupt();
-            throw new InterruptedIOException("Przerwano oczekiwanie na klienta MySQL");
+            throw new InterruptedIOException("Przerwano oczekiwanie na polecenie");
         } catch (ExecutionException e) {
             Throwable cause = e.getCause();
             throw cause instanceof IOException io ? io : new IOException(cause);
         }
+    }
+
+    private static long remainingNanos(long deadline) {
+        return Math.max(0, deadline - System.nanoTime());
+    }
+
+    private static IOException timedOut(Process process, Duration timeout) {
+        destroy(process);
+        return new IOException("Polecenie nie zakończyło się w ciągu " + timeout.toSeconds() + " s");
     }
 
     private static CompletableFuture<String> drain(InputStream stream) {
@@ -67,5 +89,10 @@ final class ProcessCommandRunner implements CommandRunner {
     private static void destroy(Process process) {
         process.descendants().forEach(ProcessHandle::destroyForcibly);
         process.destroyForcibly();
+    }
+
+    private static String reasonOf(IOException e) {
+        String message = e.getMessage();
+        return message == null || message.isBlank() ? e.getClass().getSimpleName() : message;
     }
 }

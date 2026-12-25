@@ -175,13 +175,13 @@ None.
 
 #### Manual
 
-- [ ] 1.3 Reviewer confirms system databases can never reach a DROP and SQL travels only through stdin
+- [x] 1.3 Reviewer confirms system databases can never reach a DROP and SQL travels only through stdin
 
 ### Phase 2: Wiring
 
 #### Automated
 
-- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test` — 1ea6fdd
 
 #### Manual
 

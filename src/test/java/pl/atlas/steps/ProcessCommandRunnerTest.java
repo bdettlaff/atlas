@@ -1,6 +1,7 @@
 package pl.atlas.steps;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -45,13 +46,31 @@ class ProcessCommandRunnerTest {
     }
 
     @Test
+    void unreadStdinWithZeroExitIsAnError() {
+        // Far more than a pipe buffer holds, so the write fails once the program exits without reading it
+        String stdin = "x".repeat(4 * 1024 * 1024);
+
+        IOException e = assertThrows(IOException.class, () -> runner.run(cmd("exit 0"), stdin, TIMEOUT));
+
+        assertTrue(e.getMessage().startsWith("Nie można przekazać danych do polecenia ("), e.getMessage());
+        assertNotNull(e.getCause());
+    }
+
+    @Test
+    void unreadStdinWithNonZeroExitReturnsResult() throws IOException {
+        CommandResult result = runner.run(cmd("exit 5"), "x".repeat(4 * 1024 * 1024), TIMEOUT);
+
+        assertEquals(5, result.exitCode());
+    }
+
+    @Test
     void timeoutDestroysProcessAndThrows() {
         long start = System.nanoTime();
 
         IOException e = assertThrows(IOException.class,
                 () -> runner.run(cmd("ping -n 10 127.0.0.1"), "", Duration.ofSeconds(1)));
 
-        assertEquals("Klient MySQL nie odpowiedział w ciągu 1 s", e.getMessage());
+        assertEquals("Polecenie nie zakończyło się w ciągu 1 s", e.getMessage());
         assertTrue(Duration.ofNanos(System.nanoTime() - start).compareTo(Duration.ofSeconds(5)) < 0);
     }
 

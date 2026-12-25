@@ -1,10 +1,13 @@
 package pl.atlas.steps;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -17,9 +20,10 @@ import pl.atlas.settings.StationPaths;
 /**
  * Drops every database of the XAMPP MySQL server except the system ones ({@link #SYSTEM_DATABASES}).
  * <p>
- * Uses XAMPP's own command-line client ({@code <xampp>\mysql\bin\mysql.exe}) as {@code root} on its default
- * connection, so no settings are needed. SQL travels only through the client's standard input; the command line
- * carries fixed options. Users, grants and configuration are never touched. Every drop is
+ * Uses XAMPP's own command-line client ({@code <xampp>\mysql\bin\mysql.exe}) as {@code root} over TCP to the local
+ * server, so no settings are needed. SQL travels only through the client's standard input; the command line
+ * carries fixed options. Names are listed hex-encoded, so any character in a name (even a line break) survives
+ * the round trip. Users, grants and configuration are never touched. Every drop is
  * {@code DROP DATABASE IF EXISTS}, so an interrupted run converges on the next one; one database that cannot be
  * dropped does not stop the others.
  */
@@ -30,6 +34,8 @@ public final class MysqlCleanStep implements StepHandler {
             Set.of("mysql", "information_schema", "performance_schema", "phpmyadmin", "sys");
 
     static final Duration TIMEOUT = Duration.ofSeconds(30);
+
+    static final String LIST_SQL = "SELECT HEX(SCHEMA_NAME) FROM information_schema.SCHEMATA;";
 
     private final CommandRunner runner;
 
@@ -48,8 +54,9 @@ public final class MysqlCleanStep implements StepHandler {
         if (!Files.isRegularFile(client)) {
             throw new IOException("Nie znaleziono klienta MySQL (" + client + ")");
         }
-        List<String> command = List.of(client.toString(), "-u", "root", "--batch", "--raw", "--skip-column-names",
-                "--connect-timeout=5", "--default-character-set=utf8mb4");
+        List<String> command = List.of(client.toString(), "-u", "root", "--host=127.0.0.1", "--protocol=TCP",
+                "--batch", "--raw", "--skip-column-names", "--connect-timeout=5",
+                "--default-character-set=utf8mb4");
 
         dropAll(command, userDatabases(command));
     }
@@ -58,7 +65,9 @@ public final class MysqlCleanStep implements StepHandler {
     private List<String> userDatabases(List<String> command) throws IOException {
         CommandResult result;
         try {
-            result = runner.run(command, "SHOW DATABASES;", TIMEOUT);
+            result = runner.run(command, LIST_SQL, TIMEOUT);
+        } catch (InterruptedIOException e) {
+            throw e;
         } catch (IOException e) {
             throw new IOException("Nie można pobrać listy baz MySQL (" + reasonOf(e) + ")", e);
         }
@@ -70,14 +79,32 @@ public final class MysqlCleanStep implements StepHandler {
             }
             throw new IOException("Nie można pobrać listy baz MySQL (" + failureOf(result) + ")");
         }
-        List<String> names = new ArrayList<>();
+        List<String> all = new ArrayList<>();
         for (String line : result.stdout().split("\n")) {
-            String name = line.endsWith("\r") ? line.substring(0, line.length() - 1) : line;
-            if (!name.isBlank() && !SYSTEM_DATABASES.contains(name.toLowerCase(Locale.ROOT))) {
+            String hex = line.strip();
+            if (!hex.isEmpty()) {
+                all.add(decode(hex));
+            }
+        }
+        // A server always reports information_schema; without it the answer cannot be trusted to be complete
+        if (all.stream().noneMatch(name -> name.equalsIgnoreCase("information_schema"))) {
+            throw new IOException("Nie można pobrać listy baz MySQL (brak information_schema w odpowiedzi serwera)");
+        }
+        List<String> names = new ArrayList<>();
+        for (String name : all) {
+            if (!SYSTEM_DATABASES.contains(name.toLowerCase(Locale.ROOT))) {
                 names.add(name);
             }
         }
         return names;
+    }
+
+    private static String decode(String hex) throws IOException {
+        try {
+            return new String(HexFormat.of().parseHex(hex), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            throw new IOException("Nie można pobrać listy baz MySQL (nieoczekiwana odpowiedź: " + hex + ")", e);
+        }
     }
 
     /** Drops each database; the first failure is the reason, the others are suppressed. */
@@ -93,6 +120,8 @@ public final class MysqlCleanStep implements StepHandler {
                     continue;
                 }
                 failure = new IOException(failureOf(result));
+            } catch (InterruptedIOException e) {
+                throw e;
             } catch (IOException e) {
                 failure = e;
             }
