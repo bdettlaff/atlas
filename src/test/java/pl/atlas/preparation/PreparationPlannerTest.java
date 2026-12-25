@@ -46,19 +46,28 @@ class PreparationPlannerTest {
     }
 
     @Test
-    void inf04ConsoleHasFiveSteps() {
+    void inf04ConsoleHasSixSteps() {
         List<PreparationStep> steps = PreparationPlanner.plan(Exam.INF_04, Set.of(Inf04Part.CONSOLE));
-        assertEquals(List.of("mysql-clean", "screenshots-clean", "bootstrap-recreate",
+        assertEquals(List.of("mysql-clean", "screenshots-clean", "bootstrap-recreate", "intellij-jdk",
                 "project-delete:console", "project-create:console"), ids(steps));
-        assertEquals("Usuń projekt — część konsolowa", steps.get(3).label());
-        assertEquals("Utwórz projekt — część konsolowa", steps.get(4).label());
+        assertEquals("Skonfiguruj JDK 21 w IntelliJ", steps.get(3).label());
+        assertEquals("Usuń projekt — część konsolowa", steps.get(4).label());
+        assertEquals("Utwórz projekt — część konsolowa", steps.get(5).label());
+    }
+
+    @Test
+    void intellijJdkStepOnlyWithConsoleOrDesktop() {
+        assertTrue(ids(PreparationPlanner.plan(Exam.INF_04, Set.of(Inf04Part.DESKTOP))).contains("intellij-jdk"));
+        assertFalse(ids(PreparationPlanner.plan(Exam.INF_04, Set.of(Inf04Part.MOBILE, Inf04Part.WEB)))
+                .contains("intellij-jdk"));
+        assertFalse(ids(PreparationPlanner.plan(Exam.INF_03, Set.of())).contains("intellij-jdk"));
     }
 
     @Test
     void inf04AllPartsFollowDeclarationOrderRegardlessOfSetOrder() {
         Set<Inf04Part> reversed = new LinkedHashSet<>(List.of(
                 Inf04Part.WEB, Inf04Part.MOBILE, Inf04Part.DESKTOP, Inf04Part.CONSOLE));
-        List<String> expected = List.of("mysql-clean", "screenshots-clean", "bootstrap-recreate",
+        List<String> expected = List.of("mysql-clean", "screenshots-clean", "bootstrap-recreate", "intellij-jdk",
                 "project-delete:console", "project-create:console",
                 "project-delete:desktop", "project-create:desktop",
                 "project-delete:mobile", "project-create:mobile",
@@ -102,10 +111,12 @@ class PreparationPlannerTest {
     void eachPartHasDeleteThenCreateStep(Inf04Part part) {
         List<PreparationStep> steps = PreparationPlanner.plan(Exam.INF_04, Set.of(part));
         String key = part.name().toLowerCase(Locale.ROOT);
-        PreparationStep delete = steps.get(3);
-        PreparationStep create = steps.get(4);
+        // Console and desktop are preceded by the IntelliJ JDK setup
+        int first = part == Inf04Part.CONSOLE || part == Inf04Part.DESKTOP ? 4 : 3;
+        PreparationStep delete = steps.get(first);
+        PreparationStep create = steps.get(first + 1);
 
-        assertEquals(5, steps.size());
+        assertEquals(first + 2, steps.size());
         assertEquals(StepKind.PROJECT_DELETE, delete.kind());
         assertEquals(Optional.of(part), delete.part());
         assertEquals("project-delete:" + key, delete.id());

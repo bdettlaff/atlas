@@ -164,8 +164,8 @@ The first run backs up each `jdk.table.xml` to `jdk.table.xml.atlas-kopia`.
 
 #### Automated
 
-- [x] 1.1 Project compiles: `mvn -q compile`
-- [x] 1.2 All unit tests pass: `mvn -q test`
+- [x] 1.1 Project compiles: `mvn -q compile` — afbc6e1
+- [x] 1.2 All unit tests pass: `mvn -q test` — afbc6e1
 
 #### Manual
 
@@ -175,7 +175,7 @@ The first run backs up each `jdk.table.xml` to `jdk.table.xml.atlas-kopia`.
 
 #### Automated
 
-- [ ] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
 
 #### Manual
 

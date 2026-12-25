@@ -37,7 +37,7 @@ Cel: jedno kliknięcie na stanowisku i przygotowanie szybsze niż ręczna konfig
 
 ### Guardrails
 - Systemowe bazy MySQL (mysql, information_schema, performance_schema, phpmyadmin, sys), użytkownicy i konfiguracja XAMPP pozostają nietknięte.
-- Nic poza wskazanymi folderami nie zostaje usunięte ani zmienione na dysku.
+- Nic poza wskazanymi folderami nie zostaje usunięte ani zmienione na dysku — z jednym wyjątkiem: wpis SDK „21” w konfiguracji IntelliJ IDEA konta (FR-019, kopia zapasowa pliku przed pierwszą zmianą).
 - Szablony projektów i cache offline (Gradle, biblioteki JavaFX, node_modules) nie zostają uszkodzone przez przygotowanie stanowiska.
 
 ## User Stories
@@ -76,6 +76,8 @@ Cel: jedno kliknięcie na stanowisku i przygotowanie szybsze niż ręczna konfig
   > Socrates: Counter-argument considered: "rozpoznanie projektów poprzedniego zdającego może usunąć coś innego." Resolution: revised twice — najpierw „czyszczona cała zawartość folderu roboczego”; po wprowadzeniu wyboru części (2026-11-25) usuwane są tylko foldery projektów zaznaczonych części, o nazwach z ustawień, w skonfigurowanej lokalizacji (zob. FR-014).
 - FR-017: Nauczyciel może utworzyć projekt konsolowy Java 21 z szablonu (INF.04, część konsolowa). Priority: must-have
   > Socrates: Counter-argument considered: "konsola i desktop w Javie to dwa szablony — podwójne utrzymanie." Resolution: kept; egzamin wymaga osobnych projektów konsolowego i desktopowego.
+- FR-019: Aplikacja przy INF.04 (część konsolowa lub desktopowa) rejestruje dostarczane z nią JDK 21 w IntelliJ IDEA jako SDK „21”, tak aby projekty otwierały się i uruchamiały bez ręcznej konfiguracji. Priority: must-have
+  > Socrates: Counter-argument considered: "zmiana konfiguracji IntelliJ wykracza poza skonfigurowane foldery." Resolution: kept (decyzja użytkownika 2026-12-25) — aplikacja ma zapewniać pełną konfigurację; zmieniany jest tylko wpis „21”, przy zamkniętym IntelliJ, z kopią zapasową.
 - FR-008: Nauczyciel może utworzyć projekt JavaFX (Java 21) z szablonu, budujący się offline dzięki bibliotekom JavaFX pobranym wcześniej do lokalnego cache (INF.04, część desktopowa). Priority: must-have
   > Socrates: Counter-argument considered: "GUI z bibliotekami spoza JDK to trzeci cache offline i trzecie źródło awarii." Resolution: kept; szablon wymaga zależności — użytkownik przygotuje dla nich cache offline.
 - FR-009: Nauczyciel może utworzyć projekt Android z szablonu (INF.04, część mobilna). Priority: must-have
@@ -124,7 +126,7 @@ Zmiana PIN-u: zalogowany nauczyciel może zmienić PIN wyłącznie po podaniu do
 
 - Brak zdalnego sterowania salą — przygotowanie wyłącznie lokalnie, stanowisko po stanowisku; brak obsługi wielu komputerów z jednego miejsca przez sieć.
 - Brak zbierania i archiwizacji prac zdających — screeny, projekty i bazy są zabezpieczane osobno, przed użyciem aplikacji.
-- Brak instalowania środowiska — Android Studio, Android SDK, XAMPP, Node i JDK 21 muszą już być na stanowisku.
+- Brak instalowania środowiska — Android Studio, Android SDK, XAMPP, Node i IntelliJ IDEA muszą już być na stanowisku. JDK 21 jest dostarczany razem z aplikacją (instalator używa pełnego JDK 21 jako środowiska uruchomieniowego; zmiana 2026-12-25, FR-019).
 - Brak innych egzaminów niż INF.03 i INF.04 — w v1 nie ma definiowania własnych profili egzaminów.
 
 ## Open Questions

@@ -49,7 +49,7 @@ class IntellijJdkStepTest {
     }
 
     private void run(BooleanSupplier ideRunning) throws Exception {
-        new IntellijJdkStep(jetBrains, jdk, ideRunning).run(PreparationStep.BOOTSTRAP_RECREATE, paths);
+        new IntellijJdkStep(jetBrains, jdk, ideRunning).run(PreparationStep.IDE_JDK_SETUP, paths);
     }
 
     private void run() throws Exception {
@@ -168,7 +168,7 @@ class IntellijJdkStepTest {
     void stepArgumentsMustNotBeNull() {
         IntellijJdkStep step = new IntellijJdkStep(jetBrains, jdk, () -> false);
         assertThrows(NullPointerException.class, () -> step.run(null, paths));
-        assertThrows(NullPointerException.class, () -> step.run(PreparationStep.BOOTSTRAP_RECREATE, null));
+        assertThrows(NullPointerException.class, () -> step.run(PreparationStep.IDE_JDK_SETUP, null));
     }
 
     @Test

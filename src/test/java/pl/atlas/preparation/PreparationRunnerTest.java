@@ -140,7 +140,7 @@ class PreparationRunnerTest {
             assertEquals(StepStatus.ERROR, r.status());
             assertEquals(Optional.of("Krok jeszcze niezaimplementowany"), r.reason());
         });
-        assertEquals("Zakończono: 0 OK, 11 błędów", PreparationRunner.summary(results));
+        assertEquals("Zakończono: 0 OK, 12 błędów", PreparationRunner.summary(results));
     }
 
     @Test
@@ -190,7 +190,7 @@ class PreparationRunnerTest {
 
         List<StepResult> results = new PreparationRunner(handlers).run(steps, PATHS, r -> { });
 
-        assertEquals("Zakończono: 4 OK, 1 błąd", PreparationRunner.summary(results));
+        assertEquals("Zakończono: 5 OK, 1 błąd", PreparationRunner.summary(results));
     }
 
     @ParameterizedTest

@@ -26,7 +26,8 @@ public final class PreparationPlanner {
     }
 
     /**
-     * Common steps first, then for INF.04 delete+create per part in {@link Inf04Part} declaration order.
+     * Common steps first, then for INF.04 the IntelliJ JDK setup (only with the console or desktop part) and
+     * delete+create per part in {@link Inf04Part} declaration order.
      * Returns an unmodifiable list. Callers (e.g. UI handlers) must check {@link #validate} first and only
      * call this when it returned empty — an exception here would otherwise escape on the FX thread.
      *
@@ -41,6 +42,10 @@ public final class PreparationPlanner {
         steps.add(PreparationStep.SCREENSHOTS_CLEAN);
         steps.add(PreparationStep.BOOTSTRAP_RECREATE);
         if (exam == Exam.INF_04) {
+            // The console and desktop projects are IntelliJ projects that need SDK "21" (FR-019)
+            if (parts.contains(Inf04Part.CONSOLE) || parts.contains(Inf04Part.DESKTOP)) {
+                steps.add(PreparationStep.IDE_JDK_SETUP);
+            }
             for (Inf04Part part : Inf04Part.values()) {
                 if (parts.contains(part)) {
                     steps.add(PreparationStep.projectDelete(part));

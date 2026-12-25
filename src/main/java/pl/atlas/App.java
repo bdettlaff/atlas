@@ -17,6 +17,7 @@ import pl.atlas.settings.PathValidator;
 import pl.atlas.settings.SettingsStore;
 import pl.atlas.settings.SystemLocations;
 import pl.atlas.steps.BootstrapStep;
+import pl.atlas.steps.IntellijJdkStep;
 import pl.atlas.steps.MysqlCleanStep;
 import pl.atlas.steps.ProjectCreateStep;
 import pl.atlas.steps.ProjectDeleteStep;
@@ -47,6 +48,7 @@ public class App extends Application {
         // Later changes register step handlers here.
         preparationRunner = new PreparationRunner(Map.of(
                 StepKind.MYSQL_CLEAN, new MysqlCleanStep(),
+                StepKind.IDE_JDK_SETUP, new IntellijJdkStep(),
                 StepKind.PROJECT_DELETE, new ProjectDeleteStep(),
                 StepKind.PROJECT_CREATE, new ProjectCreateStep(),
                 StepKind.SCREENSHOTS_CLEAN, new ScreenshotsCleanStep(),

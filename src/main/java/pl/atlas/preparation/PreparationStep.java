@@ -16,6 +16,8 @@ public record PreparationStep(StepKind kind, Optional<Inf04Part> part, String la
             new PreparationStep(StepKind.SCREENSHOTS_CLEAN, Optional.empty(), "Wyczyść folder ze screenami");
     public static final PreparationStep BOOTSTRAP_RECREATE =
             new PreparationStep(StepKind.BOOTSTRAP_RECREATE, Optional.empty(), "Odtwórz folder „bootstrap” na pulpicie");
+    public static final PreparationStep IDE_JDK_SETUP =
+            new PreparationStep(StepKind.IDE_JDK_SETUP, Optional.empty(), "Skonfiguruj JDK 21 w IntelliJ");
 
     public PreparationStep {
         Objects.requireNonNull(kind, "kind");

@@ -7,6 +7,7 @@ public enum StepKind {
     MYSQL_CLEAN("mysql-clean", false),
     SCREENSHOTS_CLEAN("screenshots-clean", false),
     BOOTSTRAP_RECREATE("bootstrap-recreate", false),
+    IDE_JDK_SETUP("intellij-jdk", false),
     PROJECT_DELETE("project-delete", true),
     PROJECT_CREATE("project-create", true);
 
