@@ -62,8 +62,10 @@ public class SettingsController {
 
     @FXML
     private void initialize() {
-        // Editing a name invalidates an earlier "Zapisano", like choosing a folder does.
-        nameFields().values().forEach(field -> field.textProperty().addListener((obs, old, now) -> savedLabel.setText("")));
+        // Any edit (typed or chosen) invalidates an earlier "Zapisano".
+        List<TextField> fields = new ArrayList<>(List.of(xamppField, screenshotsField, templatesField, workingField));
+        fields.addAll(nameFields().values());
+        fields.forEach(field -> field.textProperty().addListener((obs, old, now) -> savedLabel.setText("")));
         LoadResult result = settingsStore.load();
         if (result.isOk()) {
             fill(result.paths().get());

@@ -180,13 +180,13 @@ Existing `settings.properties` (version 1, no name keys) keeps working with defa
 
 #### Manual
 
-- [ ] 1.3 Reviewer confirms no accepted name can make the project folder reach bootstrap, XAMPP, screenshots or templates
+- [x] 1.3 Reviewer confirms no accepted name can make the project folder reach bootstrap, XAMPP, screenshots or templates
 
 ### Phase 2: Settings screen
 
 #### Automated
 
-- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test` — 7bc7f40
 
 #### Manual
 

@@ -47,6 +47,7 @@ The settings screen has four name fields (defaults `konsola`, `desktop`, `mobile
 
 ## Open Risks & Assumptions
 
+- Deep working folders plus project contents may exceed 260 characters; FR-007 and the generators must handle long paths and report partial failures (impl-review F3).
 - Changing a name leaves the old project folder on the desktop; the next Przygotuj only manages the new name.
 - npm requires lowercase package names; FR-010 will lowercase the name for `package.json`.
 

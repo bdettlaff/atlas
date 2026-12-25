@@ -37,7 +37,7 @@ public final class PathValidator {
 
     /** Windows reserved device names, which cannot be used as folder names. */
     private static final Pattern RESERVED_DEVICE_NAME =
-            Pattern.compile("CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9]", Pattern.CASE_INSENSITIVE);
 
     /** Folder owned by the bootstrap step (FR-015) inside the working folder. */
     private static final String BOOTSTRAP = "bootstrap";
@@ -112,7 +112,7 @@ public final class PathValidator {
 
         checkField(errors, Field.WORKING, paths.working(), working);
 
-        checkNames(errors, paths, xampp, screenshots, templates);
+        checkNames(errors, paths, xampp, screenshots, templates, working);
         return List.copyOf(new LinkedHashSet<>(errors));
     }
 
@@ -120,10 +120,12 @@ public final class PathValidator {
      * Project name rules, per part in {@link Inf04Part} order: required; allowed characters (Windows reserved
      * device names included); unique ignoring case; not {@code bootstrap}; {@code <working>\<name>} must neither
      * equal, contain nor lie inside XAMPP, screenshots or templates (text and canonical forms, like the folder
-     * rules), so that deleting or creating a project folder can never touch another configured folder.
+     * rules), so that deleting or creating a project folder can never touch another configured folder. Its real
+     * location must be exactly {@code <real working>\<name>} — an existing link (junction) there pointing elsewhere is
+     * rejected — and must not break the system-location rules.
      */
     private void checkNames(List<String> errors, StationPaths paths, Forms xampp, Forms screenshots,
-                            Forms templates) {
+                            Forms templates, Forms working) {
         List<Inf04Part> accepted = new ArrayList<>();
         for (Inf04Part part : Inf04Part.values()) {
             String name = paths.names().forPart(part);
@@ -146,8 +148,14 @@ public final class PathValidator {
             if (name.equalsIgnoreCase(BOOTSTRAP)) {
                 errors.add(prefix + "zarezerwowana dla folderu „" + BOOTSTRAP + "”");
             }
-            if (paths.working().isAbsolute()) { // a relative working folder is already reported
+            if (working != null) { // a relative working folder is already reported
                 Forms project = forms(paths.working().resolve(name));
+                if (!project.canonical().equals(working.canonical().resolve(name))) {
+                    errors.add(prefix + "folder projektu jest dowiązaniem prowadzącym poza folder roboczy ("
+                            + project.canonical() + ")");
+                }
+                systemViolation(project.canonical()).ifPresent(reason -> errors.add(prefix + "folder projektu: "
+                        + reason));
                 checkProjectOverlap(errors, prefix, project, Field.XAMPP, xampp);
                 checkProjectOverlap(errors, prefix, project, Field.SCREENSHOTS, screenshots);
                 checkProjectOverlap(errors, prefix, project, Field.TEMPLATES, templates);

@@ -398,7 +398,8 @@ class PathValidatorTest {
 
     @Test
     void reservedDeviceNamesRejected() {
-        for (String name : List.of("CON", "con", "PRN", "Aux", "NUL", "COM1", "com9", "LPT1", "lpt9")) {
+        for (String name : List.of("CON", "con", "PRN", "Aux", "NUL", "COM0", "COM1", "com9", "LPT0", "LPT1",
+                "lpt9")) {
             assertEquals(List.of("Nazwa projektu (część mobilna): " + CHARACTERS),
                     withName(Inf04Part.MOBILE, name), name);
         }
@@ -458,6 +459,22 @@ class PathValidatorTest {
                 root.resolve("screeny"), templates, work), expected);
         // project folder inside XAMPP (working = XAMPP)
         assertContains(validate(xampp, root.resolve("screeny"), templates, xampp), expected);
+    }
+
+    @Test
+    void projectFolderThatIsJunctionOutsideWorkingRejected() throws IOException, InterruptedException {
+        Path outside = Files.createDirectories(root.resolve("dane"));
+        junction(desktop.resolve("web"), outside);
+        assertEquals(List.of("Nazwa projektu (część webowa): folder projektu jest dowiązaniem prowadzącym poza folder "
+                + "roboczy (" + outside.toRealPath() + ")"), withNames(ProjectNames.defaults()));
+    }
+
+    @Test
+    void projectFolderThatIsJunctionToSystemLocationRejected() throws IOException, InterruptedException {
+        Path windows = Files.createDirectories(locations.windows());
+        junction(desktop.resolve("konsola"), windows);
+        assertContains(withNames(ProjectNames.defaults()), "Nazwa projektu (część konsolowa): folder projektu: "
+                + "ścieżka systemowa (" + windows + ") jest niedozwolona");
     }
 
     @Test
