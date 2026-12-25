@@ -149,7 +149,7 @@ None.
 
 #### Manual
 
-- [x] 1.3 Reviewer confirms every write lands under the checked real working path and an existing project is never overwritten
+- [x] 1.3 Reviewer confirms every write lands under the checked real working path and an existing project is never overwritten — bb9d6bd
 
 ### Phase 2: Wiring
 
@@ -159,6 +159,6 @@ None.
 
 #### Manual
 
-- [ ] 2.2 Sample console template: delete and create OK, Desktop\konsola is an exact copy and opens in IntelliJ
-- [ ] 2.3 Re-run recreates Desktop\konsola (an added file is gone)
-- [ ] 2.4 Web part also selected: web create shows not-implemented BŁĄD, console OK
+- [x] 2.2 Sample console template: delete and create OK, Desktop\konsola is an exact copy and opens in IntelliJ — bb9d6bd
+- [x] 2.3 Re-run recreates Desktop\konsola (an added file is gone) — bb9d6bd
+- [x] 2.4 Web part also selected: web create shows not-implemented BŁĄD, console OK — bb9d6bd
