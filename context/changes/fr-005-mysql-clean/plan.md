@@ -175,7 +175,7 @@ None.
 
 #### Manual
 
-- [x] 1.3 Reviewer confirms system databases can never reach a DROP and SQL travels only through stdin
+- [x] 1.3 Reviewer confirms system databases can never reach a DROP and SQL travels only through stdin — 9b3f30c
 
 ### Phase 2: Wiring
 
@@ -185,6 +185,6 @@ None.
 
 #### Manual
 
-- [x] 2.2 MySQL running with throwaway databases: step OK, they are gone, system databases remain
-- [ ] 2.3 MySQL stopped: BŁĄD "Serwer MySQL nie działa"
-- [x] 2.4 Re-run with no user databases: step OK
+- [x] 2.2 MySQL running with throwaway databases: step OK, they are gone, system databases remain — 6fbb704
+- [x] 2.3 MySQL stopped: BŁĄD "Serwer MySQL nie działa" — 6fbb704
+- [x] 2.4 Re-run with no user databases: step OK — 6fbb704
