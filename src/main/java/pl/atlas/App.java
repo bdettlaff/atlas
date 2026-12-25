@@ -18,6 +18,7 @@ import pl.atlas.settings.SettingsStore;
 import pl.atlas.settings.SystemLocations;
 import pl.atlas.steps.BootstrapStep;
 import pl.atlas.steps.MysqlCleanStep;
+import pl.atlas.steps.ProjectDeleteStep;
 import pl.atlas.steps.ScreenshotsCleanStep;
 
 import java.io.IOException;
@@ -45,6 +46,7 @@ public class App extends Application {
         // Later changes register step handlers here.
         preparationRunner = new PreparationRunner(Map.of(
                 StepKind.MYSQL_CLEAN, new MysqlCleanStep(),
+                StepKind.PROJECT_DELETE, new ProjectDeleteStep(),
                 StepKind.SCREENSHOTS_CLEAN, new ScreenshotsCleanStep(),
                 StepKind.BOOTSTRAP_RECREATE, new BootstrapStep()));
         preparationRunning = new SimpleBooleanProperty(false);
