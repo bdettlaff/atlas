@@ -185,6 +185,6 @@ None.
 
 #### Manual
 
-- [ ] 2.2 MySQL running with throwaway databases: step OK, they are gone, system databases remain
+- [x] 2.2 MySQL running with throwaway databases: step OK, they are gone, system databases remain
 - [ ] 2.3 MySQL stopped: BŁĄD "Serwer MySQL nie działa"
-- [ ] 2.4 Re-run with no user databases: step OK
+- [x] 2.4 Re-run with no user databases: step OK

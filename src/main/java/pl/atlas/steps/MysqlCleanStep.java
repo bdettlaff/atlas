@@ -35,6 +35,8 @@ public final class MysqlCleanStep implements StepHandler {
 
     static final Duration TIMEOUT = Duration.ofSeconds(30);
 
+    static final String SERVER_DOWN = "Serwer MySQL nie działa — uruchom MySQL w panelu XAMPP";
+
     static final String LIST_SQL = "SELECT HEX(SCHEMA_NAME) FROM information_schema.SCHEMATA;";
 
     private final CommandRunner runner;
@@ -74,8 +76,8 @@ public final class MysqlCleanStep implements StepHandler {
         if (result.exitCode() != 0) {
             String stderr = result.stderr();
             if (stderr.contains("ERROR 2002") || stderr.contains("ERROR 2003") || stderr.contains("Can't connect")) {
-                throw new IOException("Serwer MySQL nie działa — uruchom MySQL w panelu XAMPP (" + firstLine(stderr)
-                        + ")");
+                // The client's own text adds nothing the teacher can act on and makes the report line long
+                throw new IOException(SERVER_DOWN);
             }
             throw new IOException("Nie można pobrać listy baz MySQL (" + failureOf(result) + ")");
         }

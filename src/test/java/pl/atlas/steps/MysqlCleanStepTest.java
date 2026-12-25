@@ -200,8 +200,7 @@ class MysqlCleanStepTest {
 
         Exception e = assertThrows(Exception.class, this::run);
 
-        assertEquals("Serwer MySQL nie działa — uruchom MySQL w panelu XAMPP "
-                + "(ERROR 2003 (HY000): Can't connect to MySQL server on '127.0.0.1' (10061))", e.getMessage());
+        assertEquals("Serwer MySQL nie działa — uruchom MySQL w panelu XAMPP", e.getMessage());
         assertEquals(1, runner.commands.size());
     }
 
@@ -211,8 +210,7 @@ class MysqlCleanStepTest {
 
         Exception e = assertThrows(Exception.class, this::run);
 
-        assertTrue(e.getMessage().startsWith("Serwer MySQL nie działa — uruchom MySQL w panelu XAMPP (ERROR 2002"),
-                e.getMessage());
+        assertEquals("Serwer MySQL nie działa — uruchom MySQL w panelu XAMPP", e.getMessage());
         assertEquals(1, runner.commands.size());
     }
 

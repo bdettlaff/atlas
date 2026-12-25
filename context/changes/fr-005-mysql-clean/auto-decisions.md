@@ -16,3 +16,4 @@
 - impl-review · F5 interrupt counted as drop failure → Fix now: rethrow InterruptedIOException
 - impl-review · F6 stream readers without timeout → Fix now: one deadline for process and readers
 - impl-review · F7 generic runner said "Klient MySQL" → Fix now: neutral "Polecenie nie zakończyło się…"
+- manual-test · 2.3 long error squeezed the report row → user chose: reason on its own full-width line under the step (MainController) + short "Serwer MySQL nie działa" message without stderr

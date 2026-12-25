@@ -29,6 +29,7 @@ import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import pl.atlas.preparation.Exam;
 import pl.atlas.preparation.Inf04Part;
@@ -57,6 +58,7 @@ public class MainController {
     private final Map<Exam, RadioButton> examRadios = new EnumMap<>(Exam.class);
     private final Map<Inf04Part, CheckBox> partChecks = new EnumMap<>(Inf04Part.class);
     private final List<Label> statusLabels = new ArrayList<>();
+    private final List<Label> reasonLabels = new ArrayList<>();
     private final BitSet finishedSteps = new BitSet();
     private List<PreparationStep> currentPlan = List.of();
     /** Result of the last settings check (screen open or pre-run); empty while the settings are unusable. */
@@ -136,6 +138,7 @@ public class MainController {
         partsBox.setManaged(inf04);
         stepsBox.getChildren().clear();
         statusLabels.clear();
+        reasonLabels.clear();
         currentPlan = List.of();
         summaryLabel.setText("");
 
@@ -162,12 +165,21 @@ public class MainController {
             stepLabel.setWrapText(true);
             stepLabel.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(stepLabel, Priority.ALWAYS);
+            // The status stays one short word beside the step; an error reason gets its own full-width line below,
+            // so a long reason never squeezes the step name.
             Label statusLabel = new Label();
-            statusLabel.setWrapText(true);
-            HBox row = new HBox(12.0, stepLabel, statusLabel);
-            row.setAlignment(Pos.CENTER_LEFT);
-            stepsBox.getChildren().add(row);
+            statusLabel.setMinWidth(Region.USE_PREF_SIZE);
+            HBox header = new HBox(12.0, stepLabel, statusLabel);
+            header.setAlignment(Pos.CENTER_LEFT);
+            Label reasonLabel = new Label();
+            reasonLabel.setWrapText(true);
+            reasonLabel.setMaxWidth(Double.MAX_VALUE);
+            reasonLabel.setStyle("-fx-text-fill: #b00020;");
+            reasonLabel.managedProperty().bind(reasonLabel.textProperty().isNotEmpty());
+            reasonLabel.visibleProperty().bind(reasonLabel.managedProperty());
+            stepsBox.getChildren().add(new VBox(2.0, header, reasonLabel));
             statusLabels.add(statusLabel);
+            reasonLabels.add(reasonLabel);
         }
     }
 
@@ -253,6 +265,7 @@ public class MainController {
         finishedSteps.clear();
         String pending = StepStatus.PENDING.displayName();
         statusLabels.forEach(label -> label.setText(pending));
+        reasonLabels.forEach(label -> label.setText(""));
 
         List<PreparationStep> plan = currentPlan;
         // Runner callbacks arrive on the background thread; keep this to runLater only (it must never throw).
@@ -285,7 +298,8 @@ public class MainController {
         if (index < 0 || index >= statusLabels.size()) {
             return;
         }
-        statusLabels.get(index).setText(statusText(result));
+        statusLabels.get(index).setText(result.status().displayName());
+        reasonLabels.get(index).setText(result.status() == StepStatus.ERROR ? result.reason().orElse("") : "");
         if (result.status() == StepStatus.OK || result.status() == StepStatus.ERROR) {
             finishedSteps.set(index);
         }
@@ -293,15 +307,9 @@ public class MainController {
 
     private void markUnfinishedAsInterrupted() {
         for (int i = finishedSteps.nextClearBit(0); i < statusLabels.size(); i = finishedSteps.nextClearBit(i + 1)) {
-            statusLabels.get(i).setText(StepStatus.ERROR.displayName() + ": " + INTERRUPTED_REASON);
+            statusLabels.get(i).setText(StepStatus.ERROR.displayName());
+            reasonLabels.get(i).setText(INTERRUPTED_REASON);
         }
-    }
-
-    private static String statusText(StepResult result) {
-        if (result.status() == StepStatus.ERROR) {
-            return StepStatus.ERROR.displayName() + ": " + result.reason().orElse("");
-        }
-        return result.status().displayName();
     }
 
     private void finishRun(String summary) {
