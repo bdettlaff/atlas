@@ -10,9 +10,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
@@ -40,7 +42,8 @@ import org.xml.sax.SAXParseException;
  * The merge replaces every {@code <jdk>} whose {@code name} equals the SDK name with one fresh entry, placed where
  * the first of them was (or appended), and keeps all other nodes of the document as they are; the entry is laid out
  * with IntelliJ's two-space indentation, so merging an already merged text yields the same text. Paths in the entry
- * are the absolute JDK home with forward slashes.
+ * are the absolute JDK home with forward slashes. {@link #isCurrent} tells by meaning whether a merge is needed at
+ * all, since IntelliJ re-saves the file in its own layout.
  */
 final class JdkTableXml {
 
@@ -57,16 +60,37 @@ final class JdkTableXml {
      * The facts about a JDK home that IntelliJ's entry needs, read from its {@code release} file.
      *
      * @param home       absolute JDK home
-     * @param version    {@code JAVA_VERSION} of the {@code release} file, e.g. {@code 21.0.13.1}
-     * @param modules    {@code MODULES} of the {@code release} file, in its order
-     * @param hasSources whether {@code lib\src.zip} exists
+     * @param version     {@code JAVA_VERSION} of the {@code release} file, e.g. {@code 21.0.13.1}
+     * @param implementor {@code IMPLEMENTOR} of the {@code release} file, e.g. {@code Microsoft}; empty when absent
+     * @param modules     {@code MODULES} of the {@code release} file, in its order
+     * @param hasSources  whether {@code lib\src.zip} exists
      */
-    record JdkInfo(Path home, String version, List<String> modules, boolean hasSources) {
+    record JdkInfo(Path home, String version, String implementor, List<String> modules, boolean hasSources) {
 
         JdkInfo {
             Objects.requireNonNull(home, "home");
             Objects.requireNonNull(version, "version");
+            Objects.requireNonNull(implementor, "implementor");
             modules = List.copyOf(modules);
+        }
+
+        /** SDK version text as IntelliJ writes it: {@code "<IMPLEMENTOR> OpenJDK <JAVA_VERSION>"}. */
+        String versionString() {
+            return implementor.isBlank() ? "OpenJDK " + version : implementor + " OpenJDK " + version;
+        }
+
+        /** JDK home with forward slashes, as written in the entry. */
+        String homePath() {
+            return home.toString().replace('\\', '/');
+        }
+
+        /** One {@code jrt://<home>!/<module>} class root URL per module, in module order. */
+        List<String> classUrls() {
+            List<String> urls = new ArrayList<>();
+            for (String module : modules) {
+                urls.add("jrt://" + homePath() + "!/" + module);
+            }
+            return urls;
         }
 
         /** Reads a full JDK 21 at {@code home}; any other version, or a runtime without {@code javac}, is refused. */
@@ -104,11 +128,79 @@ final class JdkTableXml {
                 throw new IOException("brak MODULES w pliku release");
             }
             boolean sources = Files.isRegularFile(absolute.resolve("lib").resolve("src.zip"));
-            return new JdkInfo(absolute, version, Arrays.asList(modules.split("\\s+")), sources);
+            return new JdkInfo(absolute, version, release.getOrDefault("IMPLEMENTOR", "").strip(), Arrays.asList(modules.split("\\s+")), sources);
         }
     }
 
     private JdkTableXml() {
+    }
+
+    /**
+     * Whether {@code xml} already registers {@code jdk} as {@code sdkName}, judged by meaning rather than text (so an
+     * entry IntelliJ re-saved in its own layout still counts): exactly one {@code <jdk>} named {@code sdkName} in the
+     * {@code ProjectJdkTable} component, with type {@code JavaSDK}, the expected {@code homePath} and the same set of
+     * {@code classPath} root URLs.
+     *
+     * @throws IOException when the text is not well-formed XML
+     */
+    static boolean isCurrent(String xml, JdkInfo jdk, String sdkName) throws IOException {
+        Objects.requireNonNull(xml, "xml");
+        Objects.requireNonNull(jdk, "jdk");
+        Objects.requireNonNull(sdkName, "sdkName");
+        Element root = parse(xml).getDocumentElement();
+        if (!"application".equals(root.getTagName())) {
+            return false;
+        }
+        List<Element> matches = new ArrayList<>();
+        for (Element component : children(root, "component")) {
+            if (COMPONENT.equals(component.getAttribute("name"))) {
+                for (Element e : children(component, "jdk")) {
+                    if (sdkName.equals(nameOf(e))) {
+                        matches.add(e);
+                    }
+                }
+            }
+        }
+        if (matches.size() != 1) {
+            return false;
+        }
+        Element entry = matches.get(0);
+        if (!"JavaSDK".equals(valueOf(entry, "type")) || !jdk.homePath().equals(valueOf(entry, "homePath"))) {
+            return false;
+        }
+        Set<String> classUrls = new HashSet<>();
+        for (Element roots : children(entry, "roots")) {
+            for (Element classPath : children(roots, "classPath")) {
+                collectUrls(classPath, classUrls);
+            }
+        }
+        return classUrls.equals(new HashSet<>(jdk.classUrls()));
+    }
+
+    /** Adds the {@code url} of every {@code <root>} below {@code element}. */
+    private static void collectUrls(Element element, Set<String> urls) {
+        for (Element r : children(element, "root")) {
+            if (r.hasAttribute("url")) {
+                urls.add(r.getAttribute("url"));
+            }
+            collectUrls(r, urls);
+        }
+    }
+
+    private static List<Element> children(Element parent, String tag) {
+        List<Element> result = new ArrayList<>();
+        for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element e && tag.equals(e.getTagName())) {
+                result.add(e);
+            }
+        }
+        return result;
+    }
+
+    /** Value of the first {@code <tag value="…">} child, or {@code null}. */
+    private static String valueOf(Element parent, String tag) {
+        List<Element> found = children(parent, tag);
+        return found.isEmpty() ? null : found.get(0).getAttribute("value");
     }
 
     /**
@@ -188,23 +280,22 @@ final class JdkTableXml {
 
     /** The {@code <jdk>} element IntelliJ writes for a JDK home, indented as a child of the component. */
     private static Element entry(Document doc, JdkInfo jdk, String sdkName) {
-        String home = jdk.home().toString().replace('\\', '/');
+        String home = jdk.homePath();
         Builder b = new Builder(doc);
         Element entry = doc.createElement("jdk");
         entry.setAttribute("version", "2");
         int level = 3;
         b.add(entry, level, b.value("name", sdkName));
         b.add(entry, level, b.value("type", "JavaSDK"));
-        b.add(entry, level, b.value("version", "JDK " + jdk.version()));
+        b.add(entry, level, b.value("version", jdk.versionString()));
         b.add(entry, level, b.value("homePath", home));
 
         Element roots = doc.createElement("roots");
         b.add(entry, level, roots);
         b.add(roots, level + 1, b.paths("annotationsPath", level + 1, List.of(ANNOTATIONS_URL)));
-        List<String> classes = new ArrayList<>();
+        List<String> classes = jdk.classUrls();
         List<String> sources = new ArrayList<>();
         for (String module : jdk.modules()) {
-            classes.add("jrt://" + home + "!/" + module);
             sources.add("jar://" + home + "/lib/src.zip!/" + module);
         }
         b.add(roots, level + 1, b.paths("classPath", level + 1, classes));

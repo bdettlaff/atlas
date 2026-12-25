@@ -25,13 +25,21 @@ import pl.atlas.steps.JdkTableXml.JdkInfo;
  * ({@code %APPDATA%\JetBrains\IdeaIC*} and {@code IntelliJIdea*}), FR-019.
  * <p>
  * Every check runs before the first write: the JDK must be a full JDK 21 ({@code release} says version 21 and
- * {@code bin\javac.exe} exists), at least one configuration folder must exist, and IntelliJ must not be running (it
- * rewrites {@code jdk.table.xml} on exit, so an edit made while it runs would be lost). Then each folder's
- * {@code options\jdk.table.xml} gets the entry (see {@link JdkTableXml}); other SDKs and settings are kept. A file
- * that already has the same entry is not rewritten. Before the first change the original is copied to
+ * {@code bin\javac.exe} exists), at least one configuration folder with an {@code options} subfolder (IntelliJ has run
+ * there) must exist, and IntelliJ must not be running (it rewrites {@code jdk.table.xml} on exit, so an edit made
+ * while it runs would be lost). Configuration folders without {@code options} are left alone; {@code options} is
+ * never created. Then each folder's {@code options\jdk.table.xml} gets the entry (see {@link JdkTableXml}); other SDKs
+ * and settings are kept. A file whose entry already means the same (see {@link JdkTableXml#isCurrent}) is not
+ * rewritten, even after IntelliJ re-saved it in its own layout. Before the first change the original is copied to
  * {@code jdk.table.xml.atlas-kopia} (an existing copy is never overwritten); the new text is written to
  * {@code jdk.table.xml.atlas-nowy} and moved over the original, so an interrupted run leaves the old file intact. A
  * folder that cannot be configured does not stop the others; the first failure is the reason.
+ * <p>
+ * Limits of the "IntelliJ is running" check, accepted as best effort: it looks for a live process whose executable is
+ * {@code idea64.exe} or {@code idea.exe}, so it misses processes whose command Windows does not reveal (e.g. another
+ * user's or an elevated process), IntelliJ started through {@code idea.bat} or directly with {@code java.exe}, and an
+ * IntelliJ started between the check and the write. In those cases IntelliJ may overwrite the entry when it exits;
+ * running the preparation again with IntelliJ closed repairs it.
  */
 public final class IntellijJdkStep implements StepHandler {
 
@@ -105,7 +113,7 @@ public final class IntellijJdkStep implements StepHandler {
         }
     }
 
-    /** Direct subfolders of the JetBrains folder that belong to IntelliJ IDEA, sorted by name. */
+    /** Direct subfolders of the JetBrains folder that belong to IntelliJ IDEA and have {@code options}, by name. */
     private List<Path> configFolders() throws IOException {
         List<Path> folders = new ArrayList<>();
         if (!Files.isDirectory(jetBrains)) {
@@ -114,7 +122,7 @@ public final class IntellijJdkStep implements StepHandler {
         try (DirectoryStream<Path> entries = Files.newDirectoryStream(jetBrains, Files::isDirectory)) {
             for (Path entry : entries) {
                 String name = entry.getFileName().toString().toLowerCase(Locale.ROOT);
-                if (PRODUCTS.stream().anyMatch(name::startsWith)) {
+                if (PRODUCTS.stream().anyMatch(name::startsWith) && Files.isDirectory(entry.resolve("options"))) {
                     folders.add(entry);
                 }
             }
@@ -126,7 +134,7 @@ public final class IntellijJdkStep implements StepHandler {
         return folders;
     }
 
-    /** Puts the SDK entry into {@code <folder>\options\jdk.table.xml}, writing only when the text changes. */
+    /** Puts the SDK entry into {@code <folder>\options\jdk.table.xml} unless it already has an equivalent one. */
     private static void configure(Path folder, JdkInfo jdk) throws IOException {
         Path options = folder.resolve("options");
         Path table = options.resolve(TABLE);
@@ -136,12 +144,11 @@ public final class IntellijJdkStep implements StepHandler {
         } catch (NoSuchFileException e) {
             current = null;
         }
-        String merged = JdkTableXml.merge(current, jdk, SDK_NAME);
-        if (merged.equals(current)) {
+        if (current != null && JdkTableXml.isCurrent(current, jdk, SDK_NAME)) {
             return;
         }
+        String merged = JdkTableXml.merge(current, jdk, SDK_NAME);
 
-        Files.createDirectories(options);
         Path backup = options.resolve(BACKUP);
         if (current != null && !Files.exists(backup)) {
             Files.copy(table, backup);

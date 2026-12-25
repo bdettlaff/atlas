@@ -169,13 +169,13 @@ The first run backs up each `jdk.table.xml` to `jdk.table.xml.atlas-kopia`.
 
 #### Manual
 
-- [ ] 1.3 Reviewer confirms only jdk.table.xml (+ .atlas-kopia, .atlas-nowy) is written, and nothing while IntelliJ runs
+- [x] 1.3 Reviewer confirms only jdk.table.xml (+ .atlas-kopia, .atlas-nowy) is written, and nothing while IntelliJ runs
 
 ### Phase 2: Planner, wiring and PRD
 
 #### Automated
 
-- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test` — 809d361
 
 #### Manual
 

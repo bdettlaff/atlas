@@ -64,9 +64,15 @@ class JdkTableXmlTest {
 
     /** A fake JDK home: {@code release}, {@code bin\javac.exe} and optionally {@code lib\src.zip}. */
     static Path fakeJdk(Path dir, String version, boolean javac, boolean sources) throws IOException {
+        return fakeJdk(dir, "Microsoft", version, javac, sources);
+    }
+
+    /** As {@link #fakeJdk(Path, String, boolean, boolean)}; a {@code null} implementor leaves the line out. */
+    static Path fakeJdk(Path dir, String implementor, String version, boolean javac, boolean sources)
+            throws IOException {
         Files.createDirectories(dir.resolve("bin"));
-        Files.writeString(dir.resolve("release"), "IMPLEMENTOR=\"Microsoft\"\nJAVA_VERSION=\"" + version
-                + "\"\nMODULES=\"" + MODULES + "\"\nOS_NAME=\"Windows\"\n");
+        Files.writeString(dir.resolve("release"), (implementor == null ? "" : "IMPLEMENTOR=\"" + implementor + "\"\n")
+                + "JAVA_VERSION=\"" + version + "\"\nMODULES=\"" + MODULES + "\"\nOS_NAME=\"Windows\"\n");
         if (javac) {
             Files.writeString(dir.resolve("bin").resolve("javac.exe"), "");
         }
@@ -136,7 +142,7 @@ class JdkTableXmlTest {
         assertEquals("2", sdk.getAttribute("version"));
         assertEquals("21", child(sdk, "name"));
         assertEquals("JavaSDK", child(sdk, "type"));
-        assertEquals("JDK 21.0.13.1", child(sdk, "version"));
+        assertEquals("Microsoft OpenJDK 21.0.13.1", child(sdk, "version"));
         assertEquals(home, child(sdk, "homePath"));
         assertFalse(home.contains("\\"));
         assertEquals(List.of(JdkTableXml.ANNOTATIONS_URL), urls(sdk, "annotationsPath"));
@@ -148,6 +154,63 @@ class JdkTableXmlTest {
         assertEquals(List.of("jar://" + home + "/lib/src.zip!/java.base", "jar://" + home + "/lib/src.zip!/java.compiler",
                 "jar://" + home + "/lib/src.zip!/java.desktop", "jar://" + home + "/lib/src.zip!/jdk.compiler"),
                 urls(sdk, "sourcePath"));
+    }
+
+    @Test
+    void versionWithoutImplementorIsPlainOpenJdk() throws Exception {
+        JdkInfo info = JdkInfo.read(fakeJdk(root.resolve("bez-dostawcy"), null, "21.0.2", true, false));
+        assertEquals("", info.implementor());
+        Element sdk = sdks(parse(JdkTableXml.merge(null, info, "21"))).get(0);
+        assertEquals("OpenJDK 21.0.2", child(sdk, "version"));
+    }
+
+    /** The entry for {@code info} laid out the way IntelliJ re-saves it: url before type, {@code " />"}. */
+    static String intellijFormatted(JdkInfo info, String otherSdks) {
+        String home = info.homePath();
+        StringBuilder classes = new StringBuilder();
+        // IntelliJ sorts the class roots; the order must not matter
+        info.modules().stream().sorted().forEach(m -> classes.append("            <root url=\"jrt://").append(home)
+                .append("!/").append(m).append("\" type=\"simple\" />\n"));
+        return "<application>\n  <component name=\"ProjectJdkTable\">\n" + otherSdks
+                + "    <jdk version=\"2\">\n"
+                + "      <name value=\"21\" />\n"
+                + "      <type value=\"JavaSDK\" />\n"
+                + "      <version value=\"Microsoft OpenJDK 21.0.13.1\" />\n"
+                + "      <homePath value=\"" + home + "\" />\n"
+                + "      <roots>\n"
+                + "        <annotationsPath>\n          <root type=\"composite\">\n"
+                + "            <root url=\"" + JdkTableXml.ANNOTATIONS_URL + "\" type=\"simple\" />\n"
+                + "          </root>\n        </annotationsPath>\n"
+                + "        <classPath>\n          <root type=\"composite\">\n" + classes
+                + "          </root>\n        </classPath>\n"
+                + "        <javadocPath>\n          <root type=\"composite\" />\n        </javadocPath>\n"
+                + "        <sourcePath>\n          <root type=\"composite\" />\n        </sourcePath>\n"
+                + "      </roots>\n    </jdk>\n  </component>\n</application>\n";
+    }
+
+    @Test
+    void currentEntryIsRecognisedByMeaning() throws IOException {
+        JdkInfo info = jdk(true);
+        assertTrue(JdkTableXml.isCurrent(intellijFormatted(info, ""), info, "21"));
+        assertTrue(JdkTableXml.isCurrent(JdkTableXml.merge(OTHER_SDK_TABLE, info, "21"), info, "21"));
+        assertFalse(JdkTableXml.isCurrent(OTHER_SDK_TABLE, info, "21"));
+    }
+
+    @Test
+    void entryWithOtherMeaningIsNotCurrent() throws IOException {
+        JdkInfo info = jdk(true);
+        String good = intellijFormatted(info, "");
+        assertFalse(JdkTableXml.isCurrent(good.replace("<homePath value=\"" + info.homePath(),
+                "<homePath value=\"C:/inny"), info, "21"));
+        assertFalse(JdkTableXml.isCurrent(good.replace("<type value=\"JavaSDK\"", "<type value=\"Android SDK\""),
+                info, "21"));
+        assertFalse(JdkTableXml.isCurrent(good.replace("!/jdk.compiler\" type=\"simple\" />\n", "\" type=\"simple\" />\n"),
+                info, "21"));
+        // Two entries named 21 must be merged into one
+        String twice = good.replace("  </component>", good.substring(good.indexOf("    <jdk"),
+                good.indexOf("  </component>")) + "  </component>");
+        assertFalse(JdkTableXml.isCurrent(twice, info, "21"));
+        assertThrows(IOException.class, () -> JdkTableXml.isCurrent("<application>", info, "21"));
     }
 
     @Test
