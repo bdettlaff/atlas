@@ -1,0 +1,279 @@
+package pl.atlas.steps;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import pl.atlas.preparation.Inf04Part;
+import pl.atlas.preparation.PreparationStep;
+import pl.atlas.settings.ProjectNames;
+import pl.atlas.settings.StationPaths;
+
+class ProjectCreateStepTest {
+
+    @TempDir
+    Path root;
+
+    private Path xampp;
+    private Path templates;
+    private Path template;
+    private Path screenshots;
+    private Path working;
+    private final ProjectCreateStep step = new ProjectCreateStep();
+
+    @BeforeEach
+    void setUp() throws IOException {
+        xampp = root.resolve("xampp");
+        templates = Files.createDirectories(root.resolve("AtlasSzablony"));
+        template = Files.createDirectories(templates.resolve("konsolowa"));
+        screenshots = root.resolve("screeny");
+        working = Files.createDirectories(root.resolve("Desktop"));
+    }
+
+    private static Path write(Path file, String content) throws IOException {
+        Files.createDirectories(file.getParent());
+        return Files.writeString(file, content);
+    }
+
+    private void fillTemplate() throws IOException {
+        write(template.resolve("src").resolve("Main.java"), "public class Main {}");
+        write(template.resolve(".idea").resolve("misc.xml"), "<project/>");
+        write(template.resolve("konsola.iml"), "<module/>");
+        Files.createDirectories(template.resolve("src").resolve("pl").resolve("szkola"));
+        Files.write(template.resolve("src").resolve("pl").resolve("szkola").resolve("dane.bin"),
+                new byte[] {0, 1, 2, (byte) 0xFF, 10, 13});
+    }
+
+    private void run(Inf04Part part) throws Exception {
+        run(part, working, ProjectNames.defaults());
+    }
+
+    private void run(Inf04Part part, Path workingPath, ProjectNames names) throws Exception {
+        step.run(PreparationStep.projectCreate(part),
+                new StationPaths(xampp, screenshots, templates, workingPath, names));
+    }
+
+    /** Relative paths of all files and directories below {@code dir}, with '/' separators. */
+    private static Set<String> listing(Path dir) throws IOException {
+        try (Stream<Path> walk = Files.walk(dir)) {
+            return walk.filter(p -> !p.equals(dir))
+                    .map(p -> dir.relativize(p).toString().replace('\\', '/'))
+                    .collect(Collectors.toSet());
+        }
+    }
+
+    /** Same relative files and folders as the template, and every file with the same bytes. */
+    private void assertExactCopyOfTemplate(Path project) throws IOException {
+        Set<String> expected = listing(template);
+        assertEquals(expected, listing(project));
+        for (String relative : expected) {
+            Path source = template.resolve(relative);
+            if (Files.isRegularFile(source)) {
+                assertArrayEquals(Files.readAllBytes(source), Files.readAllBytes(project.resolve(relative)), relative);
+            }
+        }
+    }
+
+    private void assertNoFreshSibling(String name) {
+        assertFalse(Files.exists(working.resolve(name + ".atlas-nowy"), LinkOption.NOFOLLOW_LINKS));
+    }
+
+    @Test
+    void consoleProjectIsExactCopyOfTemplate() throws Exception {
+        fillTemplate();
+
+        run(Inf04Part.CONSOLE);
+
+        assertExactCopyOfTemplate(working.resolve("konsola"));
+        assertNoFreshSibling("konsola");
+        assertEquals(Set.of("konsola"), listing(working).stream()
+                .filter(p -> !p.contains("/")).collect(Collectors.toSet()));
+    }
+
+    @Test
+    void customNameIsUsed() throws Exception {
+        fillTemplate();
+
+        run(Inf04Part.CONSOLE, working, ProjectNames.defaults().with(Inf04Part.CONSOLE, "Zadanie1"));
+
+        assertExactCopyOfTemplate(working.resolve("Zadanie1"));
+        assertFalse(Files.exists(working.resolve("konsola"), LinkOption.NOFOLLOW_LINKS));
+        assertNoFreshSibling("Zadanie1");
+    }
+
+    @Test
+    void missingWorkingFolderIsCreated() throws Exception {
+        fillTemplate();
+        Files.delete(working);
+
+        run(Inf04Part.CONSOLE);
+
+        assertExactCopyOfTemplate(working.resolve("konsola"));
+    }
+
+    @Test
+    void missingTemplateIsErrorAndNothingCreated() throws Exception {
+        Files.delete(template);
+
+        Exception e = assertThrows(Exception.class, () -> run(Inf04Part.CONSOLE));
+
+        assertEquals("Szablon części konsolowa nie istnieje (" + template + ")", e.getMessage());
+        assertEquals(Set.of(), listing(working));
+    }
+
+    @Test
+    void templateWithOnlyEmptyFoldersIsErrorAndNothingCreated() throws Exception {
+        Files.createDirectories(template.resolve("src").resolve("pusty"));
+
+        Exception e = assertThrows(Exception.class, () -> run(Inf04Part.CONSOLE));
+
+        assertEquals("Szablon części konsolowa jest pusty (" + template + ")", e.getMessage());
+        assertEquals(Set.of(), listing(working));
+    }
+
+    @Test
+    void existingTargetIsErrorAndItsContentsUntouched() throws Exception {
+        fillTemplate();
+        Path project = working.resolve("konsola");
+        write(project.resolve("praca-ucznia.java"), "class Praca {}");
+
+        Exception e = assertThrows(Exception.class, () -> run(Inf04Part.CONSOLE));
+
+        assertEquals("Folder projektu „konsola” już istnieje — nic nie utworzono (poprzedni projekt nie został "
+                + "usunięty)", e.getMessage());
+        assertEquals(Set.of("praca-ucznia.java"), listing(project));
+        assertEquals("class Praca {}", Files.readString(project.resolve("praca-ucznia.java")));
+        assertNoFreshSibling("konsola");
+    }
+
+    @Test
+    void leftoverOfInterruptedRunIsDeletedAndResultIsExactCopy() throws Exception {
+        fillTemplate();
+        Path leftover = working.resolve("konsola.atlas-nowy");
+        write(leftover.resolve("stary").resolve("smiec.txt"), "stare");
+        write(leftover.resolve("src").resolve("Main.java"), "stara wersja");
+
+        run(Inf04Part.CONSOLE);
+
+        assertExactCopyOfTemplate(working.resolve("konsola"));
+        assertNoFreshSibling("konsola");
+    }
+
+    @Test
+    void invalidNamesAreErrorAndNothingCreated() throws Exception {
+        fillTemplate();
+        Path elsewhere = Files.createDirectories(root.resolve("inny"));
+
+        for (String name : new String[] {"", "..", elsewhere.resolve("projekt").toString(), "bootstrap"}) {
+            Exception e = assertThrows(Exception.class,
+                    () -> run(Inf04Part.CONSOLE, working, ProjectNames.defaults().with(Inf04Part.CONSOLE, name)));
+
+            assertEquals("Nieprawidłowa nazwa projektu „" + name + "” — nic nie utworzono", e.getMessage());
+        }
+        assertEquals(Set.of(), listing(working));
+        assertEquals(Set.of(), listing(elsewhere));
+    }
+
+    @Test
+    void invalidNameDoesNotCreateMissingWorkingFolder() throws Exception {
+        fillTemplate();
+        Files.delete(working);
+
+        assertThrows(Exception.class,
+                () -> run(Inf04Part.CONSOLE, working, ProjectNames.defaults().with(Inf04Part.CONSOLE, "..")));
+
+        assertFalse(Files.exists(working, LinkOption.NOFOLLOW_LINKS));
+    }
+
+    @Test
+    void workingFolderThatIsJunctionIsErrorAndTargetUntouched() throws Exception {
+        fillTemplate();
+        Path unprotected = Files.createDirectories(root.resolve("niechroniony"));
+        Files.delete(working);
+        Path link = SafeFilesTest.junction(working, unprotected);
+
+        Exception e;
+        try {
+            e = assertThrows(Exception.class, () -> run(Inf04Part.CONSOLE));
+        } finally {
+            Files.delete(link); // removes only the junction
+        }
+
+        assertEquals("Folder roboczy jest dowiązaniem — nic nie utworzono (" + link + ")", e.getMessage());
+        assertEquals(Set.of(), listing(unprotected));
+    }
+
+    @Test
+    void templateInsideWorkingViaJunctionIsErrorAndNothingCreated() throws Exception {
+        Path inside = working.resolve("szablon");
+        write(inside.resolve("Main.java"), "public class Main {}");
+        Files.delete(template);
+
+        for (Path linkTarget : new Path[] {inside, working, root}) {
+            SafeFilesTest.junction(template, linkTarget);
+            Exception e;
+            try {
+                e = assertThrows(Exception.class, () -> run(Inf04Part.CONSOLE));
+            } finally {
+                Files.delete(template); // removes only the junction
+            }
+
+            assertTrue(e.getMessage().startsWith("Szablon części konsolowa nie może leżeć w folderze roboczym ani go "
+                    + "zawierać ("), e.getMessage());
+            assertEquals(Set.of("szablon", "szablon/Main.java"), listing(working));
+        }
+    }
+
+    @Test
+    void linkInsideTemplateIsSkippedInCopy() throws Exception {
+        fillTemplate();
+        Path outside = Files.createDirectories(root.resolve("na-zewnatrz"));
+        write(outside.resolve("wazne.txt"), "nie kopiowac");
+        Path link = SafeFilesTest.junction(template.resolve("skrot"), outside);
+
+        try {
+            run(Inf04Part.CONSOLE);
+        } finally {
+            Files.delete(link); // removes only the junction
+        }
+
+        Path project = working.resolve("konsola");
+        assertFalse(Files.exists(project.resolve("skrot"), LinkOption.NOFOLLOW_LINKS));
+        assertExactCopyOfTemplate(project);
+        assertEquals(Set.of("wazne.txt"), listing(outside));
+    }
+
+    @Test
+    void otherPartsAreNotImplementedAndNothingCreated() throws Exception {
+        fillTemplate();
+        for (Inf04Part part : new Inf04Part[] {Inf04Part.DESKTOP, Inf04Part.MOBILE, Inf04Part.WEB}) {
+            write(templates.resolve(part.displayName()).resolve("plik.txt"), "x");
+
+            Exception e = assertThrows(Exception.class, () -> run(part));
+
+            assertEquals("Tworzenie projektu dla części " + part.displayName() + " nie jest jeszcze zaimplementowane",
+                    e.getMessage());
+        }
+        assertEquals(Set.of(), listing(working));
+    }
+
+    @Test
+    void stepWithoutPartIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> step.run(PreparationStep.SCREENSHOTS_CLEAN,
+                new StationPaths(xampp, screenshots, templates, working)));
+    }
+}

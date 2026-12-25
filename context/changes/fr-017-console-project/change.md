@@ -1,7 +1,7 @@
 ---
 change_id: fr-017-console-project
 title: Create the INF.04 console project from its template (FR-017)
-status: plan_reviewed
+status: implementing
 created: 2026-12-25
 updated: 2026-12-25
 archived_at: null

@@ -1,0 +1,128 @@
+package pl.atlas.steps;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.util.Objects;
+
+import pl.atlas.preparation.Inf04Part;
+import pl.atlas.preparation.PreparationStep;
+import pl.atlas.preparation.StepHandler;
+import pl.atlas.settings.ProjectNames;
+import pl.atlas.settings.StationPaths;
+
+/**
+ * Creates the project folder {@code <working>\<name>} of the step's INF.04 part (FR-017), with the name taken from
+ * the validated snapshot (FR-013). Only the console part is generated so far: {@code <templates>\konsolowa} is copied
+ * unchanged; the other parts end with an error saying they are not implemented yet.
+ * <p>
+ * Every safety check runs before anything is written: the name is re-checked against
+ * {@link ProjectNames#isValidName} (and must not be {@code bootstrap}); the working folder's real path is taken once
+ * by {@link SafeFiles#realDirectoryUnlessLink} (a working folder that is a link is refused) and every write goes
+ * below that path; the template's real path must neither lie in nor contain it. An existing project folder is never
+ * overwritten — it means the preceding delete failed. The copy is made into {@code <name>.atlas-nowy} and then moved
+ * into place, so an interrupted run leaves only that sibling, which the next run deletes first. Links inside the
+ * template are skipped (see {@link SafeFiles#copyTree}).
+ * <p>
+ * Residual risks, accepted because NIO offers no way to pin a path's ancestors once resolved: a junction planted on
+ * an ancestor of the working folder after validation is accepted (the working folder is then reached directly from
+ * that ancestor's real path); and a parent swapped between the checks and the copy or move is not caught.
+ */
+public final class ProjectCreateStep implements StepHandler {
+
+    /** Folder owned by the bootstrap step inside the working folder. */
+    private static final String BOOTSTRAP = BootstrapStep.FOLDER;
+
+    /** Suffix of the sibling folder the fresh copy is made in before it is moved into place. */
+    static final String NEW_SUFFIX = ".atlas-nowy";
+
+    @Override
+    public void run(PreparationStep step, StationPaths paths) throws Exception {
+        Objects.requireNonNull(step, "step");
+        Objects.requireNonNull(paths, "paths");
+        Inf04Part part = step.part().orElseThrow(() -> new IllegalArgumentException(
+                "Krok " + step.kind() + " wymaga części"));
+        switch (part) {
+            case CONSOLE -> copyTemplate(part, paths);
+            case DESKTOP, MOBILE, WEB -> throw new IOException(
+                    "Tworzenie projektu dla części " + part.displayName() + " nie jest jeszcze zaimplementowane");
+        }
+    }
+
+    /** Creates {@code <working>\<name>} as an exact copy of {@code <templates>\<part>}. */
+    private static void copyTemplate(Inf04Part part, StationPaths paths) throws IOException {
+        String label = part.displayName();
+        Path template = paths.templates().resolve(label);
+        if (!Files.isDirectory(template)) {
+            throw new IOException("Szablon części " + label + " nie istnieje (" + template + ")");
+        }
+        if (!SafeFiles.containsRegularFile(template)) {
+            throw new IOException("Szablon części " + label + " jest pusty (" + template + ")");
+        }
+
+        String name = paths.names().forPart(part);
+        if (!ProjectNames.isValidName(name) || name.equalsIgnoreCase(BOOTSTRAP)) {
+            throw new IOException("Nieprawidłowa nazwa projektu „" + name + "” — nic nie utworzono");
+        }
+
+        Path working = paths.working();
+        try {
+            Files.createDirectories(working);
+        } catch (IOException e) {
+            throw new IOException("Nie można utworzyć folderu roboczego (" + reasonOf(e) + ")", e);
+        }
+        // One real path of the working folder serves every later step, so a swap of it cannot redirect them
+        Path realWorking = SafeFiles.realDirectoryUnlessLink(working).orElseThrow(() -> new IOException(
+                "Folder roboczy jest dowiązaniem — nic nie utworzono (" + working + ")"));
+        // FR-014 validates only the templates root; a link at the part's template could still point into working
+        Path realTemplate = template.toRealPath();
+        if (realTemplate.startsWith(realWorking) || realWorking.startsWith(realTemplate)) {
+            throw new IOException("Szablon części " + label + " nie może leżeć w folderze roboczym ani go zawierać ("
+                    + realTemplate + ")");
+        }
+
+        Path target = realWorking.resolve(name);
+        Path fresh = realWorking.resolve(name + NEW_SUFFIX);
+        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Folder projektu „" + name
+                    + "” już istnieje — nic nie utworzono (poprzedni projekt nie został usunięty)");
+        }
+
+        try {
+            SafeFiles.deleteTree(fresh);
+        } catch (IOException e) {
+            throw new IOException("Nie udało się usunąć pozostałości poprzedniego przygotowania (" + reasonOf(e) + ")",
+                    e);
+        }
+
+        try {
+            SafeFiles.copyTree(realTemplate, fresh);
+        } catch (IOException e) {
+            deleteCreated(fresh, e);
+            throw new IOException("Nie udało się skopiować szablonu części " + label + " (" + reasonOf(e) + ")", e);
+        }
+
+        try {
+            // No REPLACE_EXISTING: a project folder that appeared in the meantime is never overwritten
+            Files.move(fresh, target);
+        } catch (IOException e) {
+            deleteCreated(fresh, e);
+            throw new IOException("Nie udało się umieścić projektu „" + name + "” (" + reasonOf(e) + ")", e);
+        }
+    }
+
+    /** Removes the folder this run created; best effort, any failure is attached to {@code cause}. */
+    private static void deleteCreated(Path fresh, IOException cause) {
+        try {
+            SafeFiles.deleteTree(fresh);
+        } catch (IOException e) {
+            cause.addSuppressed(e);
+        }
+    }
+
+    private static String reasonOf(IOException e) {
+        String message = e.getMessage();
+        return message == null || message.isBlank() ? e.getClass().getSimpleName() : message;
+    }
+}
