@@ -47,6 +47,7 @@ With MySQL running in XAMPP, Przygotuj drops every database except `mysql`, `inf
 ## Open Risks & Assumptions
 
 - A root password set in XAMPP without a `[client]` entry makes the step fail with "Access denied" — reported as BŁĄD, no password setting added.
+- The server is assumed at XAMPP's default localhost:3306 (client defaults / compiled-in option files); a changed port is not supported.
 - Manual tests drop every non-system database on the test machine — back up anything worth keeping first.
 
 ## Success Criteria (Summary)

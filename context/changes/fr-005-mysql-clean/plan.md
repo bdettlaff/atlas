@@ -8,7 +8,7 @@ Implement the "Wyczyść bazy MySQL" preparation step (PRD FR-005) as the handle
 
 - Contract from FR-015: `StepHandler.run(PreparationStep step, StationPaths paths)` (`src/main/java/pl/atlas/preparation/StepHandler.java:17`); handlers use only the given snapshot and must be safe to re-run after interruption. Any exception = BŁĄD with its message (`PreparationRunner.java:44-56`).
 - `App` registers `SCREENSHOTS_CLEAN` and `BOOTSTRAP_RECREATE` (`src/main/java/pl/atlas/App.java:44-46`); `MYSQL_CLEAN` ends "Krok jeszcze niezaimplementowany".
-- `StationPaths.xampp()` defaults to `C:\xampp` and must exist (`PathValidator.java:74-78`). XAMPP ships MariaDB with the client at `<xampp>\mysql\bin\mysql.exe`, which reads XAMPP's own `[client]` options (`<xampp>\mysql\bin\my.ini`: port, user) — so running that client needs no host/port settings in Atlas.
+- `StationPaths.xampp()` defaults to `C:\xampp` and must exist (`PathValidator.java:74-78`). XAMPP ships MariaDB (10.4.32 here) with the client at `<xampp>\mysql\bin\mysql.exe`. Its option files are compiled-in paths (`C:\WINDOWS\my.ini`, `C:\my.ini`, `C:\xampp\mysql\my.ini`, `C:\xampp\mysql\data\my.ini` — not `bin\my.ini`); without them it connects to localhost:3306 as `-u root`, which is XAMPP's default — so Atlas needs no host/port settings. With the server stopped the client prints `ERROR 2002 (HY000): Can't connect to MySQL server on 'localhost' (10061)` and exits 1 (verified).
 - The module has no `java.sql` and no JDBC driver (`module-info.java`); the app is packaged with jpackage and must work offline.
 - Style set by `BootstrapStep` / `ScreenshotsCleanStep`: Polish messages "<what failed> (<reason>)", best-effort loop with first failure as reason and the rest suppressed.
 - PRD FR-005 Socrates note: the stations hold no other databases worth keeping; Guardrails: system databases, users and XAMPP configuration stay untouched.
@@ -71,6 +71,7 @@ Command seam, the MySQL handler, fully unit-tested without a real server.
 1. Client = `<xampp>\mysql\bin\mysql.exe`; not a regular file → "Nie znaleziono klienta MySQL (<ścieżka>)".
 2. Command: `[client, -u, root, --batch, --raw, --skip-column-names, --connect-timeout=5, --default-character-set=utf8mb4]`, timeout 30 s per call.
 3. List: stdin `SHOW DATABASES;`. Non-zero exit: stderr contains error 2002/2003 or "Can't connect" → "Serwer MySQL nie działa — uruchom MySQL w panelu XAMPP (<pierwsza linia stderr>)"; otherwise "Nie można pobrać listy baz MySQL (<pierwsza linia stderr lub kod wyjścia>)".
+   Success of any call = exit code 0, regardless of stderr (warnings are ignored).
 4. Names = non-blank stdout lines (trimmed of `\r`), minus `SYSTEM_DATABASES` (case-insensitive).
 5. For each name: stdin ``DROP DATABASE IF EXISTS `<name with ` doubled>`;``; non-zero exit or `IOException` = failure; continue. Any failure → "Nie usunięto baz: <n> (pierwsza: <nazwa>: <powód>)", the remaining failures suppressed.
 
