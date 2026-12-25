@@ -180,7 +180,7 @@ Existing `settings.properties` (version 1, no name keys) keeps working with defa
 
 #### Manual
 
-- [x] 1.3 Reviewer confirms no accepted name can make the project folder reach bootstrap, XAMPP, screenshots or templates
+- [x] 1.3 Reviewer confirms no accepted name can make the project folder reach bootstrap, XAMPP, screenshots or templates — 59503a2
 
 ### Phase 2: Settings screen
 
@@ -190,6 +190,6 @@ Existing `settings.properties` (version 1, no name keys) keeps working with defa
 
 #### Manual
 
-- [ ] 2.2 Default names shown; a changed web name is saved and survives a restart
-- [ ] 2.3 Name bootstrap or duplicate names: error, nothing saved
-- [ ] 2.4 Przywróć domyślne restores konsola/desktop/mobile/web
+- [x] 2.2 Default names shown; a changed web name is saved and survives a restart — 59503a2
+- [x] 2.3 Name bootstrap or duplicate names: error, nothing saved — 59503a2
+- [x] 2.4 Przywróć domyślne restores konsola/desktop/mobile/web — 59503a2
