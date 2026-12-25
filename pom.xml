@@ -71,6 +71,9 @@
                         <id>default-cli</id>
                         <configuration>
                             <mainClass>pl.atlas/pl.atlas.App</mainClass>
+                            <!-- Run on the JDK that runs Maven (JAVA_HOME), not whatever "java" is on PATH:
+                                 the IntelliJ JDK step (FR-019) registers Atlas's own JDK, which must be JDK 21 -->
+                            <executable>${java.home}/bin/java</executable>
                         </configuration>
                     </execution>
                 </executions>
