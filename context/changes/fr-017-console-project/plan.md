@@ -144,8 +144,8 @@ None.
 
 #### Automated
 
-- [x] 1.1 Project compiles: `mvn -q compile`
-- [x] 1.2 All unit tests pass: `mvn -q test`
+- [x] 1.1 Project compiles: `mvn -q compile` — 986ed27
+- [x] 1.2 All unit tests pass: `mvn -q test` — 986ed27
 
 #### Manual
 
@@ -155,7 +155,7 @@ None.
 
 #### Automated
 
-- [ ] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
 
 #### Manual
 
