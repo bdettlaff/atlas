@@ -1,7 +1,7 @@
 ---
 change_id: fr-019-intellij-jdk
 title: Register Atlas's bundled JDK 21 in IntelliJ as SDK "21" before INF.04 Java projects (FR-019)
-status: plan_reviewed
+status: implementing
 created: 2026-12-25
 updated: 2026-12-25
 archived_at: null
