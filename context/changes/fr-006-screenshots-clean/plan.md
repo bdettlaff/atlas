@@ -174,7 +174,7 @@ None.
 
 #### Manual
 
-- [x] 1.3 Reviewer confirms the re-check order and the best-effort loop match the plan
+- [x] 1.3 Reviewer confirms the re-check order and the best-effort loop match the plan — 0365503
 
 ### Phase 2: Wiring
 
@@ -184,6 +184,6 @@ None.
 
 #### Manual
 
-- [ ] 2.2 Files and a subfolder in Desktop\screeny: step OK, folder exists and is empty
-- [ ] 2.3 Missing Desktop\screeny: step OK, folder created empty
-- [ ] 2.4 Locked file: BŁĄD naming it, others deleted; next run after closing it is OK and empty
+- [x] 2.2 Files and a subfolder in Desktop\screeny: step OK, folder exists and is empty — 0365503
+- [x] 2.3 Missing Desktop\screeny: step OK, folder created empty — 0365503
+- [x] 2.4 Locked file: BŁĄD naming it, others deleted; next run after closing it is OK and empty — 0365503
