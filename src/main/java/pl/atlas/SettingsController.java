@@ -6,7 +6,9 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -14,7 +16,9 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.stage.DirectoryChooser;
+import pl.atlas.preparation.Inf04Part;
 import pl.atlas.settings.LoadResult;
+import pl.atlas.settings.ProjectNames;
 import pl.atlas.settings.PathValidator;
 import pl.atlas.settings.SettingsStore;
 import pl.atlas.settings.StationPaths;
@@ -38,6 +42,14 @@ public class SettingsController {
     @FXML
     private TextField workingField;
     @FXML
+    private TextField consoleNameField;
+    @FXML
+    private TextField desktopNameField;
+    @FXML
+    private TextField mobileNameField;
+    @FXML
+    private TextField webNameField;
+    @FXML
     private Label savedLabel;
     @FXML
     private Label errorLabel;
@@ -50,6 +62,8 @@ public class SettingsController {
 
     @FXML
     private void initialize() {
+        // Editing a name invalidates an earlier "Zapisano", like choosing a folder does.
+        nameFields().values().forEach(field -> field.textProperty().addListener((obs, old, now) -> savedLabel.setText("")));
         LoadResult result = settingsStore.load();
         if (result.isOk()) {
             fill(result.paths().get());
@@ -125,7 +139,12 @@ public class SettingsController {
             return;
         }
 
-        StationPaths paths = new StationPaths(xampp, screenshots, templates, working);
+        ProjectNames names = ProjectNames.defaults();
+        for (Map.Entry<Inf04Part, TextField> entry : nameFields().entrySet()) {
+            String text = entry.getValue().getText();
+            names = names.with(entry.getKey(), text == null ? "" : text.strip());
+        }
+        StationPaths paths = new StationPaths(xampp, screenshots, templates, working, names);
         List<String> violations = pathValidator.validate(paths);
         if (!violations.isEmpty()) {
             showErrors(violations);
@@ -150,6 +169,17 @@ public class SettingsController {
         screenshotsField.setText(paths.screenshots().toString());
         templatesField.setText(paths.templates().toString());
         workingField.setText(paths.working().toString());
+        nameFields().forEach((part, field) -> field.setText(paths.names().forPart(part)));
+    }
+
+    /** Name field per INF.04 part, in part order. */
+    private Map<Inf04Part, TextField> nameFields() {
+        Map<Inf04Part, TextField> fields = new EnumMap<>(Inf04Part.class);
+        fields.put(Inf04Part.CONSOLE, consoleNameField);
+        fields.put(Inf04Part.DESKTOP, desktopNameField);
+        fields.put(Inf04Part.MOBILE, mobileNameField);
+        fields.put(Inf04Part.WEB, webNameField);
+        return fields;
     }
 
     /** Returns the parsed path, or null after adding a message to {@code errors}. */

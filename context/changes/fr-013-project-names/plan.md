@@ -175,8 +175,8 @@ Existing `settings.properties` (version 1, no name keys) keeps working with defa
 
 #### Automated
 
-- [x] 1.1 Project compiles: `mvn -q compile`
-- [x] 1.2 All unit tests pass: `mvn -q test`
+- [x] 1.1 Project compiles: `mvn -q compile` — bacb584
+- [x] 1.2 All unit tests pass: `mvn -q test` — bacb584
 
 #### Manual
 
@@ -186,7 +186,7 @@ Existing `settings.properties` (version 1, no name keys) keeps working with defa
 
 #### Automated
 
-- [ ] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
 
 #### Manual
 

@@ -12,7 +12,7 @@
 
 <VBox alignment="TOP_LEFT" spacing="12.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pl.atlas.SettingsController">
    <children>
-      <Label text="Ustawienia ścieżek" style="-fx-font-size: 18px;" />
+      <Label text="Ustawienia" style="-fx-font-size: 18px;" />
       <GridPane hgap="8.0" vgap="8.0">
          <columnConstraints>
             <ColumnConstraints minWidth="130.0" />
@@ -32,6 +32,23 @@
             <Label text="Folder roboczy" GridPane.rowIndex="3" GridPane.columnIndex="0" />
             <TextField fx:id="workingField" GridPane.rowIndex="3" GridPane.columnIndex="1" />
             <Button text="Wybierz…" onAction="#chooseWorking" GridPane.rowIndex="3" GridPane.columnIndex="2" />
+         </children>
+      </GridPane>
+      <Label text="Nazwy projektów (INF.04)" style="-fx-font-size: 14px;" />
+      <GridPane hgap="8.0" vgap="8.0">
+         <columnConstraints>
+            <ColumnConstraints minWidth="130.0" />
+            <ColumnConstraints hgrow="ALWAYS" />
+         </columnConstraints>
+         <children>
+            <Label text="Część konsolowa" GridPane.rowIndex="0" GridPane.columnIndex="0" />
+            <TextField fx:id="consoleNameField" GridPane.rowIndex="0" GridPane.columnIndex="1" />
+            <Label text="Część desktopowa" GridPane.rowIndex="1" GridPane.columnIndex="0" />
+            <TextField fx:id="desktopNameField" GridPane.rowIndex="1" GridPane.columnIndex="1" />
+            <Label text="Część mobilna" GridPane.rowIndex="2" GridPane.columnIndex="0" />
+            <TextField fx:id="mobileNameField" GridPane.rowIndex="2" GridPane.columnIndex="1" />
+            <Label text="Część webowa" GridPane.rowIndex="3" GridPane.columnIndex="0" />
+            <TextField fx:id="webNameField" GridPane.rowIndex="3" GridPane.columnIndex="1" />
          </children>
       </GridPane>
       <HBox alignment="CENTER_LEFT" spacing="12.0">
