@@ -149,13 +149,13 @@ None.
 
 #### Manual
 
-- [ ] 1.3 Reviewer confirms every write lands under the checked real working path and an existing project is never overwritten
+- [x] 1.3 Reviewer confirms every write lands under the checked real working path and an existing project is never overwritten
 
 ### Phase 2: Wiring
 
 #### Automated
 
-- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test` — 5fcb7c6
 
 #### Manual
 

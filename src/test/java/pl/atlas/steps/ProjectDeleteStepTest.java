@@ -119,6 +119,39 @@ class ProjectDeleteStepTest {
     }
 
     @Test
+    void leftoverOfInterruptedCreateIsRemovedWithProject() throws Exception {
+        write(working.resolve("konsola").resolve("Main.java"), "class Main {}");
+        write(working.resolve("konsola.atlas-nowy").resolve("src").resolve("Main.java"), "stare");
+        write(working.resolve("web").resolve("index.html"), "<html>");
+
+        run(Inf04Part.CONSOLE);
+
+        assertEquals(Set.of("web", "web/index.html"), listing(working));
+    }
+
+    @Test
+    void leftoverOfInterruptedCreateIsRemovedWhenProjectIsMissing() throws Exception {
+        write(working.resolve("konsola.atlas-nowy").resolve("Main.java"), "stare");
+        write(working.resolve("web").resolve("index.html"), "<html>");
+
+        run(Inf04Part.CONSOLE);
+
+        assertEquals(Set.of("web", "web/index.html"), listing(working));
+    }
+
+    @Test
+    void leftoverThatIsJunctionIsRemovedAsEntryAndTargetIntact() throws Exception {
+        Path outside = outsideWithFile();
+        Path link = SafeFilesTest.junction(working.resolve("web.atlas-nowy"), outside);
+
+        run(Inf04Part.WEB);
+
+        assertFalse(Files.exists(link, LinkOption.NOFOLLOW_LINKS));
+        assertEquals(Set.of("wazne.txt"), listing(outside));
+        assertEquals("nie usuwac", Files.readString(outside.resolve("wazne.txt")));
+    }
+
+    @Test
     void customNameIsUsed() throws Exception {
         write(working.resolve("aplikacja-webowa").resolve("index.html"), "<html>");
         Path defaultNamed = write(working.resolve("web").resolve("index.html"), "inny");

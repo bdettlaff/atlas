@@ -27,6 +27,10 @@ import pl.atlas.settings.StationPaths;
  * project is reached from it; the project's own real path must be exactly {@code <checked real working>\<name>},
  * must not be the {@code bootstrap} folder and must not overlap the XAMPP, screenshots or templates folders.
  * <p>
+ * A leftover {@code <checked real working>\<name>.atlas-nowy} of an interrupted {@link ProjectCreateStep} is removed
+ * too (a link there as an entry), also when the project folder itself is missing, so it cannot survive a rename or a
+ * part that is no longer prepared.
+ * <p>
  * Residual risks, accepted because NIO offers no way to pin a path's ancestors once resolved: a junction planted on
  * an ancestor of the working folder after validation is accepted (the working folder is then reached directly from
  * that ancestor's real path) and is checked only against the XAMPP, screenshots and templates folders, not against
@@ -52,12 +56,23 @@ public final class ProjectDeleteStep implements StepHandler {
             throw new IOException("Nieprawidłowa nazwa projektu „" + name + "” — nic nie usunięto");
         }
         Path working = paths.working();
-        if (!Files.exists(working.resolve(name), LinkOption.NOFOLLOW_LINKS)) {
+        String leftoverName = name + ProjectCreateStep.NEW_SUFFIX;
+        if (!Files.exists(working.resolve(name), LinkOption.NOFOLLOW_LINKS)
+                && !Files.exists(working.resolve(leftoverName), LinkOption.NOFOLLOW_LINKS)) {
             return;
         }
         // One real path of the working folder serves every later step, so a swap of it cannot redirect them
         Path realWorking = SafeFiles.realDirectoryUnlessLink(working).orElseThrow(() -> new IOException(
                 "Folder roboczy jest dowiązaniem — nic nie usunięto (" + working + ")"));
+
+        // A project name contains no dot, so <name>.atlas-nowy is always the create step's interrupted copy
+        try {
+            SafeFiles.deleteTree(realWorking.resolve(leftoverName));
+        } catch (IOException e) {
+            throw new IOException("Nie udało się usunąć pozostałości poprzedniego przygotowania (" + reasonOf(e) + ")",
+                    e);
+        }
+
         Path target = realWorking.resolve(name);
 
         if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {

@@ -272,6 +272,98 @@ class ProjectCreateStepTest {
     }
 
     @Test
+    void overlapWithMissingWorkingFolderIsErrorAndWorkingFolderNotCreated() throws Exception {
+        write(root.resolve("szablon").resolve("Main.java"), "public class Main {}");
+        Files.delete(working);
+        Files.delete(template);
+        // The template contains the (not yet existing) working folder
+        SafeFilesTest.junction(template, root);
+
+        Exception e;
+        try {
+            e = assertThrows(Exception.class, () -> run(Inf04Part.CONSOLE));
+        } finally {
+            Files.delete(template); // removes only the junction
+        }
+
+        assertTrue(e.getMessage().startsWith("Szablon części konsolowa nie może leżeć w folderze roboczym ani go "
+                + "zawierać ("), e.getMessage());
+        assertFalse(Files.exists(working, LinkOption.NOFOLLOW_LINKS));
+    }
+
+    @Test
+    void leftoverThatIsJunctionIsRemovedAsEntryAndResultIsExactCopy() throws Exception {
+        fillTemplate();
+        Path outside = Files.createDirectories(root.resolve("na-zewnatrz"));
+        write(outside.resolve("wazne.txt"), "nie usuwac");
+        SafeFilesTest.junction(working.resolve("konsola.atlas-nowy"), outside);
+
+        run(Inf04Part.CONSOLE);
+
+        assertExactCopyOfTemplate(working.resolve("konsola"));
+        assertNoFreshSibling("konsola");
+        assertEquals(Set.of("wazne.txt"), listing(outside));
+        assertEquals("nie usuwac", Files.readString(outside.resolve("wazne.txt")));
+    }
+
+    @Test
+    void leftoverThatIsRegularFileIsRemovedAndCopyWorks() throws Exception {
+        fillTemplate();
+        write(working.resolve("konsola.atlas-nowy"), "plik zamiast folderu");
+
+        run(Inf04Part.CONSOLE);
+
+        assertExactCopyOfTemplate(working.resolve("konsola"));
+        assertNoFreshSibling("konsola");
+    }
+
+    @Test
+    void targetThatIsJunctionIsErrorAndLinkTargetUntouched() throws Exception {
+        fillTemplate();
+        Path outside = Files.createDirectories(root.resolve("na-zewnatrz"));
+        write(outside.resolve("wazne.txt"), "nie usuwac");
+        Path link = SafeFilesTest.junction(working.resolve("konsola"), outside);
+
+        Exception e;
+        try {
+            e = assertThrows(Exception.class, () -> run(Inf04Part.CONSOLE));
+        } finally {
+            Files.delete(link); // removes only the junction
+        }
+
+        assertEquals("Folder projektu „konsola” już istnieje — nic nie utworzono (poprzedni projekt nie został "
+                + "usunięty)", e.getMessage());
+        assertEquals(Set.of("wazne.txt"), listing(outside));
+        assertNoFreshSibling("konsola");
+    }
+
+    @Test
+    void freshCopySwappedForJunctionBeforeMoveIsRemovedAsEntryAndTargetUntouched() throws Exception {
+        fillTemplate();
+        Path outside = Files.createDirectories(root.resolve("na-zewnatrz"));
+        write(outside.resolve("wazne.txt"), "nie usuwac");
+        ProjectCreateStep swapping = new ProjectCreateStep(fresh -> {
+            SafeFiles.deleteTree(fresh);
+            try {
+                SafeFilesTest.junction(fresh, outside);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new IOException(ex);
+            }
+        });
+
+        Exception e = assertThrows(Exception.class, () -> swapping.run(PreparationStep.projectCreate(
+                Inf04Part.CONSOLE), new StationPaths(xampp, screenshots, templates, working)));
+
+        assertEquals("Projekt „konsola” został podmieniony na dowiązanie — usunięto je, nic nie utworzono",
+                e.getMessage());
+        assertFalse(Files.exists(working.resolve("konsola"), LinkOption.NOFOLLOW_LINKS));
+        assertNoFreshSibling("konsola");
+        assertEquals(Set.of("wazne.txt"), listing(outside));
+        assertEquals("nie usuwac", Files.readString(outside.resolve("wazne.txt")));
+    }
+
+    @Test
     void stepWithoutPartIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> step.run(PreparationStep.SCREENSHOTS_CLEAN,
                 new StationPaths(xampp, screenshots, templates, working)));
