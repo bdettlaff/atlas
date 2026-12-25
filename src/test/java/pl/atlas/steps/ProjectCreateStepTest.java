@@ -258,9 +258,47 @@ class ProjectCreateStepTest {
     }
 
     @Test
+    void desktopProjectIsExactCopyOfItsTemplate() throws Exception {
+        Path desktopTemplate = templates.resolve("desktopowa");
+        write(desktopTemplate.resolve("src").resolve("Main.java"), "public class Main extends Application {}");
+        write(desktopTemplate.resolve(".idea").resolve("libraries").resolve("javafx.xml"), "<component/>");
+        Files.createDirectories(desktopTemplate.resolve("lib"));
+        Files.write(desktopTemplate.resolve("lib").resolve("javafx-base-21.0.13-win.jar"),
+                new byte[] {'P', 'K', 3, 4, 0, (byte) 0xFF});
+
+        run(Inf04Part.DESKTOP);
+
+        Path project = working.resolve("desktop");
+        assertEquals(listing(desktopTemplate), listing(project));
+        assertArrayEquals(Files.readAllBytes(desktopTemplate.resolve("lib").resolve("javafx-base-21.0.13-win.jar")),
+                Files.readAllBytes(project.resolve("lib").resolve("javafx-base-21.0.13-win.jar")));
+        assertNoFreshSibling("desktop");
+        assertFalse(Files.exists(working.resolve("konsola"), LinkOption.NOFOLLOW_LINKS));
+    }
+
+    @Test
+    void desktopProjectUsesCustomName() throws Exception {
+        write(templates.resolve("desktopowa").resolve("src").resolve("Main.java"), "x");
+
+        run(Inf04Part.DESKTOP, working, ProjectNames.defaults().with(Inf04Part.DESKTOP, "okienka"));
+
+        assertEquals(Set.of("src", "src/Main.java"), listing(working.resolve("okienka")));
+    }
+
+    @Test
+    void emptyDesktopTemplateIsError() throws Exception {
+        Path desktopTemplate = Files.createDirectories(templates.resolve("desktopowa").resolve("lib"));
+
+        Exception e = assertThrows(Exception.class, () -> run(Inf04Part.DESKTOP));
+
+        assertEquals("Szablon części desktopowa jest pusty (" + desktopTemplate.getParent() + ")", e.getMessage());
+        assertEquals(Set.of(), listing(working));
+    }
+
+    @Test
     void otherPartsAreNotImplementedAndNothingCreated() throws Exception {
         fillTemplate();
-        for (Inf04Part part : new Inf04Part[] {Inf04Part.DESKTOP, Inf04Part.MOBILE, Inf04Part.WEB}) {
+        for (Inf04Part part : new Inf04Part[] {Inf04Part.MOBILE, Inf04Part.WEB}) {
             write(templates.resolve(part.displayName()).resolve("plik.txt"), "x");
 
             Exception e = assertThrows(Exception.class, () -> run(part));

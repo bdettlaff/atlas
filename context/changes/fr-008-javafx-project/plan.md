@@ -63,7 +63,7 @@ Make "Utwórz projekt — część desktopowa" (PRD FR-008) create `<working>\<d
 
 #### Automated
 
-- [ ] 1.1 All unit tests pass: `mvn -q test`
+- [x] 1.1 All unit tests pass: `mvn -q test`
 
 #### Manual
 

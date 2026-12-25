@@ -1,7 +1,7 @@
 ---
 change_id: fr-008-javafx-project
 title: Create the INF.04 desktop (JavaFX) project from its self-contained template (FR-008)
-status: plan_reviewed
+status: implementing
 created: 2026-12-25
 updated: 2026-12-25
 archived_at: null
