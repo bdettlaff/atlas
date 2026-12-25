@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 import pl.atlas.preparation.Inf04Part;
 
@@ -12,6 +13,13 @@ import pl.atlas.preparation.Inf04Part;
  * (callers strip them); {@link PathValidator} decides whether they are acceptable.
  */
 public record ProjectNames(Map<Inf04Part, String> byPart) {
+
+    /** Project folder names: safe for Windows, Java, Gradle/Android and npm (FR-010 lowercases it). */
+    private static final Pattern NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_-]{0,49}");
+
+    /** Windows reserved device names, which cannot be used as folder names. */
+    private static final Pattern RESERVED_DEVICE_NAME =
+            Pattern.compile("CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9]", Pattern.CASE_INSENSITIVE);
 
     public ProjectNames {
         Objects.requireNonNull(byPart, "byPart");
@@ -33,6 +41,14 @@ public record ProjectNames(Map<Inf04Part, String> byPart) {
                 Inf04Part.DESKTOP, "desktop",
                 Inf04Part.MOBILE, "mobile",
                 Inf04Part.WEB, "web"));
+    }
+
+    /**
+     * The name syntax rule, the single source for {@link PathValidator} and the steps: a letter, then up to 49
+     * letters, digits, {@code _} or {@code -}, and not a Windows reserved device name. Null is not valid.
+     */
+    public static boolean isValidName(String name) {
+        return name != null && NAME.matcher(name).matches() && !RESERVED_DEVICE_NAME.matcher(name).matches();
     }
 
     public String forPart(Inf04Part part) {

@@ -10,7 +10,6 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import pl.atlas.preparation.Inf04Part;
 
@@ -31,13 +30,6 @@ public final class PathValidator {
 
     /** UNC hosts that address this computer itself. */
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "::1", ".", "?");
-
-    /** Project folder names: safe for Windows, Java, Gradle/Android and npm (FR-010 lowercases it). */
-    private static final Pattern PROJECT_NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_-]{0,49}");
-
-    /** Windows reserved device names, which cannot be used as folder names. */
-    private static final Pattern RESERVED_DEVICE_NAME =
-            Pattern.compile("CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9]", Pattern.CASE_INSENSITIVE);
 
     /** Folder owned by the bootstrap step (FR-015) inside the working folder. */
     private static final String BOOTSTRAP = "bootstrap";
@@ -134,7 +126,7 @@ public final class PathValidator {
                 errors.add(prefix + "nazwa jest wymagana");
                 continue;
             }
-            if (!PROJECT_NAME.matcher(name).matches() || isReservedDeviceName(name)) {
+            if (!ProjectNames.isValidName(name)) {
                 errors.add(prefix + "dozwolone litery, cyfry, „_” i „-”, na początku litera, do 50 znaków");
                 continue;
             }
@@ -176,10 +168,6 @@ public final class PathValidator {
 
     private static boolean overlaps(Path a, Path b) {
         return a.startsWith(b) || b.startsWith(a);
-    }
-
-    private static boolean isReservedDeviceName(String name) {
-        return RESERVED_DEVICE_NAME.matcher(name).matches();
     }
 
     /** Null for a relative path (reported by {@link #checkField}). */

@@ -202,12 +202,50 @@ class ProjectDeleteStepTest {
     void projectNamedBootstrapIsErrorAndNothingDeleted() throws Exception {
         Path canary = write(working.resolve("bootstrap").resolve("bootstrap.css"), "css");
 
-        Exception e = assertThrows(Exception.class,
-                () -> run(Inf04Part.WEB, working, ProjectNames.defaults().with(Inf04Part.WEB, "bootstrap")));
+        for (String name : new String[] {"bootstrap", "Bootstrap"}) {
+            Exception e = assertThrows(Exception.class,
+                    () -> run(Inf04Part.WEB, working, ProjectNames.defaults().with(Inf04Part.WEB, name)));
 
-        assertEquals("Folder projektu „bootstrap” nakłada się na folder „bootstrap” — nic nie usunięto ("
-                + working.toRealPath().resolve("bootstrap") + ")", e.getMessage());
+            assertEquals("Nieprawidłowa nazwa projektu „" + name + "” — nic nie usunięto", e.getMessage());
+        }
         assertEquals("css", Files.readString(canary));
+    }
+
+    @Test
+    void invalidNamesAreErrorAndNothingDeleted() throws Exception {
+        Path canary = write(working.resolve("praca-ucznia.html"), "<html>");
+        Path elsewhere = write(root.resolve("inny").resolve("wazne.txt"), "nie usuwac");
+        Path rootCanary = write(root.resolve("obok.txt"), "obok");
+
+        for (String name : new String[] {"", "..", elsewhere.getParent().toString(), "CON", "a/b"}) {
+            Exception e = assertThrows(Exception.class,
+                    () -> run(Inf04Part.WEB, working, ProjectNames.defaults().with(Inf04Part.WEB, name)));
+
+            assertEquals("Nieprawidłowa nazwa projektu „" + name + "” — nic nie usunięto", e.getMessage());
+        }
+        assertEquals("<html>", Files.readString(canary));
+        assertEquals("nie usuwac", Files.readString(elsewhere));
+        assertEquals("obok", Files.readString(rootCanary));
+    }
+
+    @Test
+    void workingFolderThatIsJunctionIsErrorAndTargetIntact() throws Exception {
+        // An unprotected folder holding a "web" project; the working folder is swapped for a junction to it
+        Path unprotected = Files.createDirectories(root.resolve("niechroniony"));
+        Path canary = write(unprotected.resolve("web").resolve("wazne.txt"), "nie usuwac");
+        Files.delete(working);
+        Path link = SafeFilesTest.junction(working, unprotected);
+
+        Exception e;
+        try {
+            e = assertThrows(Exception.class, () -> run(Inf04Part.WEB));
+        } finally {
+            Files.delete(link); // removes only the junction
+        }
+
+        assertEquals("Folder roboczy jest dowiązaniem — nic nie usunięto (" + link + ")", e.getMessage());
+        assertEquals("nie usuwac", Files.readString(canary));
+        assertEquals(Set.of("web", "web/wazne.txt"), listing(unprotected));
     }
 
     @Test
@@ -237,7 +275,8 @@ class ProjectDeleteStepTest {
 
         Exception e = assertThrows(Exception.class, () -> run(Inf04Part.WEB));
 
-        assertEquals("Folder projektu „web” nie jest folderem (" + file + ")", e.getMessage());
+        assertEquals("Folder projektu „web” nie jest folderem (" + working.toRealPath().resolve("web") + ")",
+                e.getMessage());
         assertEquals("to nie folder", Files.readString(file));
     }
 

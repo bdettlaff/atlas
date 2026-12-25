@@ -164,13 +164,13 @@ None.
 
 #### Manual
 
-- [ ] 1.3 Reviewer confirms the re-check runs on the checked real path before the first delete and a link is only removed as an entry
+- [x] 1.3 Reviewer confirms the re-check runs on the checked real path before the first delete and a link is only removed as an entry
 
 ### Phase 2: Wiring
 
 #### Automated
 
-- [x] 2.1 Project compiles and all tests pass: `mvn -q test`
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test` — 0785329
 
 #### Manual
 

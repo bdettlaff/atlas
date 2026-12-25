@@ -11,18 +11,30 @@ import java.util.Objects;
 import pl.atlas.preparation.Inf04Part;
 import pl.atlas.preparation.PreparationStep;
 import pl.atlas.preparation.StepHandler;
+import pl.atlas.settings.ProjectNames;
 import pl.atlas.settings.StationPaths;
 
 /**
  * Deletes the project folder {@code <working>\<name>} of the step's INF.04 part (FR-007), with the name taken from
  * the validated snapshot (FR-013).
  * <p>
- * Never acts through a link: a project folder that is a link (symlink or junction) is removed as an entry without
- * resolving its target, and links inside the project are deleted as entries (see {@link SafeFiles}). FR-013 validates
- * the location once, so right before the first delete the step re-checks the one real path it then deletes from: it
- * must be exactly {@code <real working>\<name>}, must not be the {@code bootstrap} folder and must not overlap the
- * XAMPP, screenshots or templates folders. Deletion stops at the first entry that cannot be removed (typically an open
- * file); a half-deleted project is unusable either way and a re-run after closing it converges.
+ * The name is re-checked against the syntax rule of {@link ProjectNames#isValidName} (and must not be
+ * {@code bootstrap}) before it is resolved, so an empty, absolute or {@code ..} name can never widen the target.
+ * Never acts through a link: a working folder that is itself a link is refused, a project folder that is a link
+ * (symlink or junction) is removed as an entry without resolving its target, and links inside the project are deleted
+ * as entries (see {@link SafeFiles}). FR-013 validates the location once, so right before the first delete the step
+ * re-checks it: the working folder's real path is taken once by {@link SafeFiles#realDirectoryUnlessLink} and the
+ * project is reached from it; the project's own real path must be exactly {@code <checked real working>\<name>},
+ * must not be the {@code bootstrap} folder and must not overlap the XAMPP, screenshots or templates folders.
+ * <p>
+ * Residual risks, accepted because NIO offers no way to pin a path's ancestors once resolved: a junction planted on
+ * an ancestor of the working folder after validation is accepted (the working folder is then reached directly from
+ * that ancestor's real path) and is checked only against the XAMPP, screenshots and templates folders, not against
+ * the system rules of FR-014; and {@link SafeFiles#deleteTree} resolves the checked real path again, so a parent
+ * swapped between the check and the delete is not caught.
+ * <p>
+ * Deletion stops at the first entry that cannot be removed (typically an open file); a half-deleted project is
+ * unusable either way and a re-run after closing it converges.
  */
 public final class ProjectDeleteStep implements StepHandler {
 
@@ -36,7 +48,17 @@ public final class ProjectDeleteStep implements StepHandler {
         Inf04Part part = step.part().orElseThrow(() -> new IllegalArgumentException(
                 "Krok " + step.kind() + " wymaga części"));
         String name = paths.names().forPart(part);
-        Path target = paths.working().resolve(name);
+        if (!ProjectNames.isValidName(name) || name.equalsIgnoreCase(BOOTSTRAP)) {
+            throw new IOException("Nieprawidłowa nazwa projektu „" + name + "” — nic nie usunięto");
+        }
+        Path working = paths.working();
+        if (!Files.exists(working.resolve(name), LinkOption.NOFOLLOW_LINKS)) {
+            return;
+        }
+        // One real path of the working folder serves every later step, so a swap of it cannot redirect them
+        Path realWorking = SafeFiles.realDirectoryUnlessLink(working).orElseThrow(() -> new IOException(
+                "Folder roboczy jest dowiązaniem — nic nie usunięto (" + working + ")"));
+        Path target = realWorking.resolve(name);
 
         if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
             return;
@@ -46,19 +68,18 @@ public final class ProjectDeleteStep implements StepHandler {
             try {
                 SafeFiles.deleteTree(target);
             } catch (IOException e) {
-                throw new IOException("Nie można usunąć dowiązania projektu „" + name + "” (" + reasonOf(e) + ")",
-                        e);
+                throw new IOException("Nie można usunąć projektu „" + name + "” (" + reasonOf(e) + ")", e);
             }
             return;
         }
         if (!Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)) {
             throw new IOException("Folder projektu „" + name + "” nie jest folderem (" + target + ")");
         }
-        // One real path serves the re-check and the deletion, so a swap in between cannot redirect it
+        // One real path serves the re-check and the deletion
         Path real = SafeFiles.realDirectoryUnlessLink(target).orElseThrow(() -> new IOException(
                 "Folder projektu „" + name + "” jest dowiązaniem — nic nie usunięto (" + target + ")"));
 
-        checkLocation(real, name, paths);
+        checkLocation(real, realWorking, name, paths);
 
         try {
             SafeFiles.deleteTree(real);
@@ -68,9 +89,12 @@ public final class ProjectDeleteStep implements StepHandler {
         }
     }
 
-    /** Refuses a real project path outside the working folder, on the bootstrap folder or overlapping a configured one. */
-    private static void checkLocation(Path real, String name, StationPaths paths) throws IOException {
-        Path realWorking = realPathOf(paths.working(), "folder roboczy");
+    /**
+     * Refuses a real project path that is not {@code <checked real working>\<name>}, is the bootstrap folder or
+     * overlaps a configured folder.
+     */
+    private static void checkLocation(Path real, Path realWorking, String name, StationPaths paths)
+            throws IOException {
         if (!real.equals(realWorking.resolve(name))) {
             throw new IOException("Folder projektu „" + name + "” leży poza folderem roboczym — nic nie usunięto ("
                     + real + ")");
@@ -84,8 +108,11 @@ public final class ProjectDeleteStep implements StepHandler {
     }
 
     private static void checkOverlap(Path real, String name, Path other, String label) throws IOException {
-        if (!Files.exists(other)) {
+        if (Files.notExists(other)) {
             return;
+        }
+        if (!Files.exists(other)) {
+            throw new IOException("Nie można ustalić położenia: " + label + " (nie można sprawdzić, czy istnieje)");
         }
         Path otherReal = realPathOf(other, label);
         if (otherReal.startsWith(real) || real.startsWith(otherReal)) {
