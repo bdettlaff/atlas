@@ -10,6 +10,9 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
+
+import pl.atlas.preparation.Inf04Part;
 
 /**
  * The single source of the path rules: absolute paths only, no system locations, no overlaps between
@@ -21,30 +24,45 @@ import java.util.Set;
  * canonical form (real path of the deepest existing ancestor plus the remaining elements). Element names that
  * Windows would rewrite are rejected outright. Messages are ordered per field (XAMPP, screenshots, templates,
  * working), and within a field: system → overlap → existence; duplicates are reported once. Each overlap pair
- * is reported once, under the field it restricts.
+ * is reported once, under the field it restricts. Project name messages follow the path messages (see
+ * {@link #checkNames}).
  */
 public final class PathValidator {
 
     /** UNC hosts that address this computer itself. */
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "::1", ".", "?");
 
+    /** Project folder names: safe for Windows, Java, Gradle/Android and npm (FR-010 lowercases it). */
+    private static final Pattern PROJECT_NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_-]{0,49}");
+
+    /** Windows reserved device names, which cannot be used as folder names. */
+    private static final Pattern RESERVED_DEVICE_NAME =
+            Pattern.compile("CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", Pattern.CASE_INSENSITIVE);
+
+    /** Folder owned by the bootstrap step (FR-015) inside the working folder. */
+    private static final String BOOTSTRAP = "bootstrap";
+
     /** Display names of the configured folders, with the Polish case forms the messages need. */
     private enum Field {
-        XAMPP("Folder XAMPP", "folder XAMPP", "folderze XAMPP", "folderu XAMPP"),
-        SCREENSHOTS("Folder ze screenami", "folder ze screenami", "folderze ze screenami", "folderu ze screenami"),
-        TEMPLATES("Folder szablonów", "folder szablonów", "folderze szablonów", "folderu szablonów"),
-        WORKING("Folder roboczy", "folder roboczy", "folderze roboczym", "folderu roboczego");
+        XAMPP("Folder XAMPP", "folder XAMPP", "folderze XAMPP", "folderu XAMPP", "folderem XAMPP"),
+        SCREENSHOTS("Folder ze screenami", "folder ze screenami", "folderze ze screenami", "folderu ze screenami",
+                "folderem ze screenami"),
+        TEMPLATES("Folder szablonów", "folder szablonów", "folderze szablonów", "folderu szablonów",
+                "folderem szablonów"),
+        WORKING("Folder roboczy", "folder roboczy", "folderze roboczym", "folderu roboczego", "folderem roboczym");
 
         final String label;
         final String nominative;
         final String locative;
         final String genitive;
+        final String instrumental;
 
-        Field(String label, String nominative, String locative, String genitive) {
+        Field(String label, String nominative, String locative, String genitive, String instrumental) {
             this.label = label;
             this.nominative = nominative;
             this.locative = locative;
             this.genitive = genitive;
+            this.instrumental = instrumental;
         }
     }
 
@@ -93,7 +111,67 @@ public final class PathValidator {
         }
 
         checkField(errors, Field.WORKING, paths.working(), working);
+
+        checkNames(errors, paths, xampp, screenshots, templates);
         return List.copyOf(new LinkedHashSet<>(errors));
+    }
+
+    /**
+     * Project name rules, per part in {@link Inf04Part} order: required; allowed characters (Windows reserved
+     * device names included); unique ignoring case; not {@code bootstrap}; {@code <working>\<name>} must neither
+     * equal, contain nor lie inside XAMPP, screenshots or templates (text and canonical forms, like the folder
+     * rules), so that deleting or creating a project folder can never touch another configured folder.
+     */
+    private void checkNames(List<String> errors, StationPaths paths, Forms xampp, Forms screenshots,
+                            Forms templates) {
+        List<Inf04Part> accepted = new ArrayList<>();
+        for (Inf04Part part : Inf04Part.values()) {
+            String name = paths.names().forPart(part);
+            String prefix = "Nazwa projektu (część " + part.displayName() + "): ";
+            if (name.isBlank()) {
+                errors.add(prefix + "nazwa jest wymagana");
+                continue;
+            }
+            if (!PROJECT_NAME.matcher(name).matches() || isReservedDeviceName(name)) {
+                errors.add(prefix + "dozwolone litery, cyfry, „_” i „-”, na początku litera, do 50 znaków");
+                continue;
+            }
+            for (Inf04Part earlier : accepted) {
+                if (paths.names().forPart(earlier).equalsIgnoreCase(name)) {
+                    errors.add(prefix + "taka sama jak dla części „" + earlier.displayName() + "”");
+                    break;
+                }
+            }
+            accepted.add(part);
+            if (name.equalsIgnoreCase(BOOTSTRAP)) {
+                errors.add(prefix + "zarezerwowana dla folderu „" + BOOTSTRAP + "”");
+            }
+            if (paths.working().isAbsolute()) { // a relative working folder is already reported
+                Forms project = forms(paths.working().resolve(name));
+                checkProjectOverlap(errors, prefix, project, Field.XAMPP, xampp);
+                checkProjectOverlap(errors, prefix, project, Field.SCREENSHOTS, screenshots);
+                checkProjectOverlap(errors, prefix, project, Field.TEMPLATES, templates);
+            }
+        }
+    }
+
+    /** Reports when the project folder equals, contains or lies inside {@code other} (either form). */
+    private static void checkProjectOverlap(List<String> errors, String prefix, Forms project, Field other,
+                                            Forms otherForms) {
+        if (otherForms == null) {
+            return; // relative path, already reported
+        }
+        if (overlaps(project.text(), otherForms.text()) || overlaps(project.canonical(), otherForms.canonical())) {
+            errors.add(prefix + "folder projektu pokrywa się z " + other.instrumental);
+        }
+    }
+
+    private static boolean overlaps(Path a, Path b) {
+        return a.startsWith(b) || b.startsWith(a);
+    }
+
+    private static boolean isReservedDeviceName(String name) {
+        return RESERVED_DEVICE_NAME.matcher(name).matches();
     }
 
     /** Null for a relative path (reported by {@link #checkField}). */

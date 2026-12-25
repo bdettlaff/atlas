@@ -8,3 +8,4 @@
 - plan · Collisions → <working>\<name> ≠ bootstrap and never overlapping XAMPP/screenshots/templates (FR-007 delete safety)
 - plan · Old settings files → missing name keys = defaults, no version bump (stations have version-1 files)
 - plan · Phases → 1. model/storage/rules, 2. settings screen
+- implement · duplicate-name message grammar → quoted part name: "taka sama jak dla części „desktopowa”"

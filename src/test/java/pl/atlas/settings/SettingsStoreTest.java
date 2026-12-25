@@ -8,11 +8,14 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import pl.atlas.preparation.Inf04Part;
 
 class SettingsStoreTest {
 
@@ -53,6 +56,45 @@ class SettingsStoreTest {
                 Path.of("D:\\Egzamin"));
         store.save(paths);
         assertEquals(LoadResult.loaded(paths), store.load());
+    }
+
+    @Test
+    void customProjectNamesRoundTrip() throws IOException {
+        ProjectNames names = new ProjectNames(Map.of(
+                Inf04Part.CONSOLE, "Konsola_2",
+                Inf04Part.DESKTOP, "okienka",
+                Inf04Part.MOBILE, "apka-mobilna",
+                Inf04Part.WEB, "strona"));
+        StationPaths paths = new StationPaths(Path.of("D:\\xampp"), Path.of("D:\\s"), Path.of("D:\\t"),
+                Path.of("D:\\w"), names);
+        store.save(paths);
+        assertEquals(LoadResult.loaded(paths), store.load());
+        String content = Files.readString(file, StandardCharsets.ISO_8859_1);
+        assertTrue(content.contains("project.console=Konsola_2"), content);
+        assertTrue(content.contains("project.desktop=okienka"), content);
+        assertTrue(content.contains("project.mobile=apka-mobilna"), content);
+        assertTrue(content.contains("project.web=strona"), content);
+    }
+
+    @Test
+    void fileWithoutProjectNamesLoadsDefaultNames() throws IOException {
+        writeFile("version=1\npath.xampp=C\\:\\\\x\npath.screenshots=C\\:\\\\s\npath.templates=C\\:\\\\t\npath.working=C\\:\\\\w\n");
+        LoadResult result = store.load();
+        assertTrue(result.isOk(), result::toString);
+        assertEquals(ProjectNames.defaults(), result.paths().orElseThrow().names());
+    }
+
+    @Test
+    void partialAndBlankProjectNamesLoad() throws IOException {
+        writeFile("version=1\npath.xampp=C\\:\\\\x\npath.screenshots=C\\:\\\\s\npath.templates=C\\:\\\\t\npath.working=C\\:\\\\w\n"
+                + "project.web=  strona  \nproject.mobile=   \n");
+        LoadResult result = store.load();
+        assertTrue(result.isOk(), result::toString);
+        ProjectNames names = result.paths().orElseThrow().names();
+        assertEquals("strona", names.forPart(Inf04Part.WEB));
+        assertEquals("", names.forPart(Inf04Part.MOBILE)); // reported by the validator, not a corrupt file
+        assertEquals("konsola", names.forPart(Inf04Part.CONSOLE));
+        assertEquals("desktop", names.forPart(Inf04Part.DESKTOP));
     }
 
     @Test

@@ -8,11 +8,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import pl.atlas.preparation.Inf04Part;
 
 class PathValidatorTest {
 
@@ -355,6 +358,116 @@ class PathValidatorTest {
         Path otherProfile = users2.resolve("anna");
         assertContains(withWorking(otherProfile),
                 "Folder roboczy: folder innego profilu użytkownika (" + otherProfile + ") jest niedozwolony");
+    }
+
+    // --- project names (FR-013) ---
+
+    private static final String CHARACTERS =
+            "dozwolone litery, cyfry, „_” i „-”, na początku litera, do 50 znaków";
+
+    private List<String> withName(Inf04Part part, String name) {
+        return withNames(ProjectNames.defaults().with(part, name));
+    }
+
+    private List<String> withNames(ProjectNames names) {
+        return validator.validate(new StationPaths(xampp, screenshots, templates, desktop, names));
+    }
+
+    @Test
+    void defaultNamesAreValid() {
+        assertEquals(ProjectNames.defaults(), valid().names());
+        assertEquals(ProjectNames.defaults(), StationPaths.defaults(locations).names());
+        assertEquals(List.of(), withNames(ProjectNames.defaults()));
+    }
+
+    @Test
+    void blankNameRejected() {
+        assertEquals(List.of("Nazwa projektu (część konsolowa): nazwa jest wymagana"),
+                withName(Inf04Part.CONSOLE, ""));
+        assertEquals(List.of("Nazwa projektu (część webowa): nazwa jest wymagana"), withName(Inf04Part.WEB, "  "));
+    }
+
+    @Test
+    void illegalCharactersRejected() {
+        for (String name : List.of("1web", "_web", "-web", "moja strona", "web.", "strona.www", "a/b", "a\\b",
+                "..", "zażółć", "WEB~1", "a".repeat(51))) {
+            assertEquals(List.of("Nazwa projektu (część webowa): " + CHARACTERS), withName(Inf04Part.WEB, name),
+                    name);
+        }
+    }
+
+    @Test
+    void reservedDeviceNamesRejected() {
+        for (String name : List.of("CON", "con", "PRN", "Aux", "NUL", "COM1", "com9", "LPT1", "lpt9")) {
+            assertEquals(List.of("Nazwa projektu (część mobilna): " + CHARACTERS),
+                    withName(Inf04Part.MOBILE, name), name);
+        }
+        assertEquals(List.of(), withName(Inf04Part.MOBILE, "CONSOLE"));
+        assertEquals(List.of(), withName(Inf04Part.MOBILE, "COM10"));
+    }
+
+    @Test
+    void digitsUnderscoreAndHyphenAccepted() {
+        assertEquals(List.of(), withNames(new ProjectNames(Map.of(
+                Inf04Part.CONSOLE, "konsola_2024",
+                Inf04Part.DESKTOP, "desktop-app",
+                Inf04Part.MOBILE, "M",
+                Inf04Part.WEB, "w" + "e".repeat(49)))));
+    }
+
+    @Test
+    void duplicateNameRejectedIgnoringCase() {
+        assertEquals(List.of("Nazwa projektu (część webowa): taka sama jak dla części „desktopowa”"),
+                withName(Inf04Part.WEB, "DESKTOP"));
+        List<String> errors = withNames(ProjectNames.defaults()
+                .with(Inf04Part.DESKTOP, "projekt")
+                .with(Inf04Part.MOBILE, "projekt")
+                .with(Inf04Part.WEB, "Projekt"));
+        assertEquals(List.of("Nazwa projektu (część mobilna): taka sama jak dla części „desktopowa”",
+                "Nazwa projektu (część webowa): taka sama jak dla części „desktopowa”"), errors);
+    }
+
+    @Test
+    void bootstrapReservedIgnoringCase() {
+        assertEquals(List.of("Nazwa projektu (część konsolowa): zarezerwowana dla folderu „bootstrap”"),
+                withName(Inf04Part.CONSOLE, "Bootstrap"));
+    }
+
+    @Test
+    void nameMatchingScreenshotsFolderRejected() {
+        // screenshots at <working>\screeny; Windows compares names case-insensitively
+        assertEquals(List.of("Nazwa projektu (część webowa): folder projektu pokrywa się z folderem ze screenami"),
+                withName(Inf04Part.WEB, "Screeny"));
+    }
+
+    @Test
+    void projectFolderContainingScreenshotsRejected() {
+        assertEquals(List.of("Nazwa projektu (część webowa): folder projektu pokrywa się z folderem ze screenami"),
+                validate(xampp, desktop.resolve("web").resolve("screeny"), templates, desktop));
+    }
+
+    @Test
+    void projectFolderOverlappingXamppRejected() throws IOException {
+        Path work = root.resolve("praca");
+        String expected = "Nazwa projektu (część konsolowa): folder projektu pokrywa się z folderem XAMPP";
+        // equal
+        assertContains(validate(Files.createDirectories(work.resolve("konsola")), root.resolve("screeny"),
+                templates, work), expected);
+        // project folder contains XAMPP
+        assertContains(validate(Files.createDirectories(work.resolve("konsola").resolve("xampp")),
+                root.resolve("screeny"), templates, work), expected);
+        // project folder inside XAMPP (working = XAMPP)
+        assertContains(validate(xampp, root.resolve("screeny"), templates, xampp), expected);
+    }
+
+    @Test
+    void projectFolderOverlappingTemplatesRejected() {
+        String expected = "Nazwa projektu (część desktopowa): folder projektu pokrywa się z folderem szablonów";
+        // project folder inside templates
+        assertContains(validate(xampp, root.resolve("screeny"), templates, templates.resolve("x")), expected);
+        // project folder equal to templates (<root>\AtlasSzablony)
+        assertContains(validator.validate(new StationPaths(xampp, root.resolve("screeny"), templates, root,
+                ProjectNames.defaults().with(Inf04Part.DESKTOP, "atlasszablony"))), expected);
     }
 
     @Test
