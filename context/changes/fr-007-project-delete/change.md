@@ -1,7 +1,7 @@
 ---
 change_id: fr-007-project-delete
 title: Delete the previous student's project of each selected INF.04 part (FR-007)
-status: plan_reviewed
+status: implementing
 created: 2026-12-25
 updated: 2026-12-25
 archived_at: null
