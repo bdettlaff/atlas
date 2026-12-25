@@ -164,7 +164,7 @@ None.
 
 #### Manual
 
-- [x] 1.3 Reviewer confirms the re-check runs on the checked real path before the first delete and a link is only removed as an entry
+- [x] 1.3 Reviewer confirms the re-check runs on the checked real path before the first delete and a link is only removed as an entry — 6bb12d5
 
 ### Phase 2: Wiring
 
@@ -174,6 +174,6 @@ None.
 
 #### Manual
 
-- [ ] 2.2 Console part only: Desktop\konsola gone, Desktop\web intact, step OK
-- [ ] 2.3 Locked file in Desktop\web: BŁĄD naming web; next run after closing it OK and folder gone
-- [ ] 2.4 No project folder present: step OK
+- [x] 2.2 Console part only: Desktop\konsola gone, Desktop\web intact, step OK — 6bb12d5
+- [x] 2.3 Locked file in Desktop\web: BŁĄD naming web; next run after closing it OK and folder gone — 6bb12d5
+- [x] 2.4 No project folder present: step OK — 6bb12d5
