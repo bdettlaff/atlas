@@ -79,8 +79,8 @@
 
 #### Automated
 
-- [ ] 1.1 All unit tests pass: `mvn -q test`
-- [ ] 1.2 The template builds online and offline
+- [x] 1.1 All unit tests pass: `mvn -q test` — d534f74
+- [x] 1.2 The template builds online and offline — d534f74
 
 #### Manual
 
