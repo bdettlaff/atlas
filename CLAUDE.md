@@ -45,3 +45,10 @@ The lesson focus is safe throughput: isolated contexts, choosing the right execu
 Skills must not write to `context/archive/`. Archived changes are immutable; if a resolved target path starts with `context/archive/`, abort with: "This change is archived. Open a new change with `/10x-new` instead."
 
 <!-- END @przeprogramowani/10x-cli -->
+
+## Atlas UI rules
+
+- **Tokens:** all colours live in `src/main/resources/pl/atlas/atlas.css` (`.root`, role names `-atlas-*`), which `App` adds to the one scene. No literal colours, `style="…"` or `setStyle(…)` in FXML or controllers — use a class; add a token there if a role is missing.
+- **Shared classes** (same file): `title`, `subtitle`, `muted`, `card` + `card-title`, `header`, `bottom-bar`, `banner-error`, `error-text`, `empty-state`, `plain-scroll`, `button.primary` (one main action per screen), `status` + `status-pending|running|ok|error` (step badges, set by `MainController.setStatus`). Check these before styling anything new.
+- **Check:** `grep -nE '#[0-9a-fA-F]{3,8}\b|rgba?\(|style="|setStyle' src/main/resources/pl/atlas/*.fxml src/main/java/pl/atlas/*.java` must find nothing.
+- **Kitchen sink:** `context/archive/*-ui-main-view/kitchen-sink/Shots.java` renders every screen and the main screen's states to PNG; re-render after a visual change.

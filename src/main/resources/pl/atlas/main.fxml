@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.control.Button?>
@@ -10,69 +12,88 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.geometry.Insets?>
 
-<VBox alignment="TOP_LEFT" spacing="12.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pl.atlas.MainController">
+<!-- Look: classes from atlas.css (tokens there, no literals here) -->
+<BorderPane xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pl.atlas.MainController">
    <fx:define>
       <ToggleGroup fx:id="examGroup" />
    </fx:define>
-   <children>
-      <Label text="Przygotowanie stanowiska" style="-fx-font-size: 18px;" />
-      <HBox alignment="CENTER_LEFT" spacing="12.0">
+   <top>
+      <VBox styleClass="header">
          <children>
-            <Label text="Egzamin:" />
-            <RadioButton fx:id="inf03Radio" text="INF.03" toggleGroup="$examGroup" />
-            <RadioButton fx:id="inf04Radio" text="INF.04" toggleGroup="$examGroup" />
-         </children>
-      </HBox>
-      <VBox fx:id="partsBox" spacing="6.0">
-         <children>
-            <Label text="Części do odtworzenia:" />
-            <HBox spacing="12.0">
-               <children>
-                  <CheckBox fx:id="consoleCheck" text="konsolowa" />
-                  <CheckBox fx:id="desktopCheck" text="desktopowa" />
-                  <CheckBox fx:id="mobileCheck" text="mobilna" />
-                  <CheckBox fx:id="webCheck" text="webowa frontend" />
-                  <CheckBox fx:id="webBackendCheck" text="webowa backend" />
-               </children>
-            </HBox>
-            <HBox fx:id="toolkitBox" alignment="CENTER_LEFT" spacing="12.0">
-               <children>
-                  <Label text="Technologia części desktopowej:" />
-                  <CheckBox fx:id="javafxCheck" text="JavaFX" />
-                  <CheckBox fx:id="swingCheck" text="Swing" />
-               </children>
-            </HBox>
-            <HBox fx:id="backendBox" alignment="CENTER_LEFT" spacing="12.0">
-               <children>
-                  <Label text="Technologia części webowa backend:" />
-                  <CheckBox fx:id="nodeCheck" text="Node.js" />
-                  <CheckBox fx:id="djangoCheck" text="Django" />
-               </children>
-            </HBox>
-            <CheckBox fx:id="verifyCheck" text="Sprawdź, czy projekty się budują (offline)" />
+            <Label text="Przygotowanie stanowiska" styleClass="title" />
+            <Label text="Wybierz egzamin i części, potem kliknij „Przygotuj”." styleClass="subtitle" />
          </children>
       </VBox>
-      <Label fx:id="settingsLabel" wrapText="true" style="-fx-text-fill: #b00020;" />
-      <Label fx:id="messageLabel" wrapText="true" />
-      <Label fx:id="stepsHeader" text="Kroki przygotowania:" />
-      <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
-         <content>
-            <VBox fx:id="stepsBox" spacing="4.0">
-               <padding>
-                  <Insets bottom="6.0" left="6.0" right="6.0" top="6.0" />
-               </padding>
-            </VBox>
-         </content>
-      </ScrollPane>
-      <HBox alignment="CENTER_LEFT" spacing="12.0">
+   </top>
+   <center>
+      <VBox spacing="12.0">
+         <padding>
+            <Insets bottom="12.0" left="20.0" right="20.0" top="14.0" />
+         </padding>
          <children>
-            <Button fx:id="prepareButton" text="Przygotuj" onAction="#prepare" />
+            <Label fx:id="settingsLabel" wrapText="true" maxWidth="Infinity" styleClass="banner-error" />
+            <VBox styleClass="card">
+               <children>
+                  <Label text="Egzamin" styleClass="card-title" />
+                  <HBox alignment="CENTER_LEFT" spacing="20.0">
+                     <children>
+                        <RadioButton fx:id="inf03Radio" text="INF.03" toggleGroup="$examGroup" />
+                        <RadioButton fx:id="inf04Radio" text="INF.04" toggleGroup="$examGroup" />
+                     </children>
+                  </HBox>
+               </children>
+            </VBox>
+            <VBox fx:id="partsBox" styleClass="card">
+               <children>
+                  <Label text="Części egzaminu INF.04" styleClass="card-title" />
+                  <FlowPane hgap="18.0" vgap="8.0">
+                     <children>
+                        <CheckBox fx:id="consoleCheck" text="konsolowa" />
+                        <CheckBox fx:id="desktopCheck" text="desktopowa" />
+                        <CheckBox fx:id="mobileCheck" text="mobilna" />
+                        <CheckBox fx:id="webCheck" text="webowa frontend" />
+                        <CheckBox fx:id="webBackendCheck" text="webowa backend" />
+                     </children>
+                  </FlowPane>
+                  <HBox fx:id="toolkitBox" alignment="CENTER_LEFT" spacing="14.0">
+                     <children>
+                        <Label text="Desktopowa:" styleClass="muted" minWidth="120.0" />
+                        <CheckBox fx:id="javafxCheck" text="JavaFX" />
+                        <CheckBox fx:id="swingCheck" text="Swing" />
+                     </children>
+                  </HBox>
+                  <HBox fx:id="backendBox" alignment="CENTER_LEFT" spacing="14.0">
+                     <children>
+                        <Label text="Webowa backend:" styleClass="muted" minWidth="120.0" />
+                        <CheckBox fx:id="nodeCheck" text="Node.js" />
+                        <CheckBox fx:id="djangoCheck" text="Django" />
+                     </children>
+                  </HBox>
+                  <CheckBox fx:id="verifyCheck" text="Sprawdź, czy projekty się budują (offline)" />
+               </children>
+            </VBox>
+            <VBox styleClass="card" VBox.vgrow="ALWAYS">
+               <children>
+                  <Label fx:id="stepsHeader" text="Kroki przygotowania" styleClass="card-title" />
+                  <Label fx:id="messageLabel" wrapText="true" styleClass="empty-state" maxWidth="Infinity"
+                         maxHeight="Infinity" VBox.vgrow="ALWAYS" />
+                  <ScrollPane fx:id="stepsScroll" fitToWidth="true" styleClass="plain-scroll" VBox.vgrow="ALWAYS">
+                     <content>
+                        <VBox fx:id="stepsBox" />
+                     </content>
+                  </ScrollPane>
+               </children>
+            </VBox>
+         </children>
+      </VBox>
+   </center>
+   <bottom>
+      <HBox alignment="CENTER_LEFT" styleClass="bottom-bar">
+         <children>
+            <Label fx:id="summaryLabel" wrapText="true" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
             <Button fx:id="settingsButton" text="Ustawienia" onAction="#openSettings" />
-            <Label fx:id="summaryLabel" wrapText="true" />
+            <Button fx:id="prepareButton" text="Przygotuj" onAction="#prepare" styleClass="primary" />
          </children>
       </HBox>
-   </children>
-   <padding>
-      <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
-   </padding>
-</VBox>
+   </bottom>
+</BorderPane>

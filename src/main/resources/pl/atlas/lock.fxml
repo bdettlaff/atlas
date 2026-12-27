@@ -8,7 +8,7 @@
 
 <VBox alignment="CENTER" spacing="10.0" maxWidth="380.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pl.atlas.LockController">
    <children>
-      <Label text="Atlas jest zablokowany" style="-fx-font-size: 18px;" />
+      <Label text="Atlas jest zablokowany" styleClass="title" />
       <Label text="Wpisz PIN" />
       <PasswordField fx:id="pinField" onAction="#unlock" />
       <Button fx:id="unlockButton" text="Odblokuj" onAction="#unlock" />

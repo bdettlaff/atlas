@@ -1,0 +1,167 @@
+/*
+ * Atlas look: the only place with colour values (change ui-main-view, values listed in its tokens.md).
+ * Tokens are JavaFX looked-up colours named by role; screens use the classes below, never literals.
+ */
+
+.root {
+    /* Role tokens */
+    -atlas-primary: #1f5fae;
+    -atlas-primary-hover: #184c8c;
+    -atlas-primary-text: #ffffff;
+    -atlas-background: #f3f5f8;
+    -atlas-surface: #ffffff;
+    -atlas-border: #dbe1e9;
+    -atlas-text: #1f2933;
+    -atlas-muted: #5f6b7a;
+    -atlas-neutral-bg: #eceff3;
+    -atlas-success: #1e7b45;
+    -atlas-success-bg: #e2f3e8;
+    -atlas-danger: #b42318;
+    -atlas-danger-bg: #fdecea;
+    -atlas-info: #1f5fae;
+    -atlas-info-bg: #e5edf8;
+    -atlas-focus: #2f80ed;
+    -atlas-focus-faint: #2f80ed33;
+
+    /* Modena driven by the tokens, so stock controls (focus ring, selection, checks) match */
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-background: -atlas-background;
+    -fx-accent: -atlas-primary;
+    -fx-default-button: -atlas-primary;
+    -fx-focus-color: -atlas-focus;
+    -fx-faint-focus-color: -atlas-focus-faint;
+    -fx-text-background-color: -atlas-text;
+    -fx-background-color: -atlas-background;
+}
+
+/* Typography */
+.title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -atlas-text;
+}
+
+.subtitle,
+.muted {
+    -fx-text-fill: -atlas-muted;
+}
+
+.card-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -atlas-text;
+}
+
+/* A message standing in for content that is not there yet (no plan, nothing chosen) */
+.empty-state {
+    -fx-text-fill: -atlas-muted;
+    -fx-font-size: 14px;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+}
+
+.error-text {
+    -fx-text-fill: -atlas-danger;
+}
+
+/* Header and bottom bar of a screen */
+.header {
+    -fx-background-color: -atlas-surface;
+    -fx-border-color: transparent transparent -atlas-border transparent;
+    -fx-padding: 14 20 14 20;
+    -fx-spacing: 2;
+}
+
+.bottom-bar {
+    -fx-background-color: -atlas-surface;
+    -fx-border-color: -atlas-border transparent transparent transparent;
+    -fx-padding: 10 20 10 20;
+    -fx-spacing: 10;
+}
+
+/* A white section with a title */
+.card {
+    -fx-background-color: -atlas-surface;
+    -fx-background-radius: 8;
+    -fx-border-color: -atlas-border;
+    -fx-border-radius: 8;
+    -fx-padding: 12 14 12 14;
+    -fx-spacing: 8;
+}
+
+.banner-error {
+    -fx-background-color: -atlas-danger-bg;
+    -fx-background-radius: 6;
+    -fx-text-fill: -atlas-danger;
+    -fx-padding: 8 12 8 12;
+}
+
+/* Buttons: the one main action of a screen is .primary */
+.button {
+    -fx-background-radius: 6;
+    -fx-padding: 6 14 6 14;
+}
+
+.button.primary {
+    -fx-background-color: -atlas-primary;
+    -fx-text-fill: -atlas-primary-text;
+    -fx-font-weight: bold;
+    -fx-padding: 7 20 7 20;
+}
+
+.button.primary:hover {
+    -fx-background-color: -atlas-primary-hover;
+}
+
+.button.primary:focused {
+    -fx-background-color: -atlas-focus, -atlas-primary;
+    -fx-background-insets: -2, 1;
+    -fx-background-radius: 7, 5;
+}
+
+/* A scroll pane that shows its content's background only */
+.plain-scroll,
+.plain-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+/* Preparation steps */
+.step-row {
+    -fx-padding: 6 4 6 4;
+    -fx-border-color: transparent transparent -atlas-border transparent;
+}
+
+.step-number {
+    -fx-text-fill: -atlas-muted;
+    -fx-min-width: 24;
+}
+
+.status {
+    -fx-padding: 2 9 2 9;
+    -fx-background-radius: 10;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.status-pending {
+    -fx-background-color: -atlas-neutral-bg;
+    -fx-text-fill: -atlas-muted;
+}
+
+.status-running {
+    -fx-background-color: -atlas-info-bg;
+    -fx-text-fill: -atlas-info;
+}
+
+.status-ok {
+    -fx-background-color: -atlas-success-bg;
+    -fx-text-fill: -atlas-success;
+}
+
+.status-error {
+    -fx-background-color: -atlas-danger-bg;
+    -fx-text-fill: -atlas-danger;
+}

@@ -6,6 +6,7 @@ import java.util.BitSet;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -17,6 +18,7 @@ import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -25,6 +27,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
@@ -48,7 +51,7 @@ import pl.atlas.settings.UiPreferences;
 
 public class MainController {
 
-    private static final String NO_EXAM_MESSAGE = "Wybierz egzamin";
+    private static final String NO_EXAM_MESSAGE = "Wybierz egzamin, aby zobaczyć kroki przygotowania.";
     private static final String RUN_FAILED_MESSAGE = "Przygotowanie przerwane z powodu nieoczekiwanego błędu.";
     private static final String INTERRUPTED_REASON = "przerwano";
     private static final String INVALID_SETTINGS_PREFIX = "Nieprawidłowe ustawienia: ";
@@ -106,6 +109,8 @@ public class MainController {
     private Label stepsHeader;
     @FXML
     private VBox stepsBox;
+    @FXML
+    private ScrollPane stepsScroll;
     @FXML
     private Label messageLabel;
     @FXML
@@ -177,6 +182,14 @@ public class MainController {
             uiPreferences.setVerifyBuilds(now);
             refresh();
         });
+        // Empty notices take no space (otherwise they leave a gap above the steps)
+        for (Label notice : List.of(settingsLabel, messageLabel)) {
+            notice.managedProperty().bind(notice.textProperty().isNotEmpty());
+            notice.visibleProperty().bind(notice.managedProperty());
+        }
+        // No plan to show: the card holds the centred message, not an empty list
+        stepsScroll.managedProperty().bind(messageLabel.textProperty().isEmpty());
+        stepsScroll.visibleProperty().bind(stepsScroll.managedProperty());
         examGroup.selectToggle(null);
         examGroup.selectedToggleProperty().addListener((obs, was, now) -> refresh());
         // Validated once when the screen opens and again before a run — not on every click (file I/O may block).
@@ -220,23 +233,31 @@ public class MainController {
 
     private void renderSteps() {
         for (int i = 0; i < currentPlan.size(); i++) {
-            Label stepLabel = new Label((i + 1) + ". " + currentPlan.get(i).label());
+            Label numberLabel = new Label((i + 1) + ".");
+            numberLabel.getStyleClass().add("step-number");
+            Label stepLabel = new Label(currentPlan.get(i).label());
             stepLabel.setWrapText(true);
             stepLabel.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(stepLabel, Priority.ALWAYS);
-            // The status stays one short word beside the step; an error reason gets its own full-width line below,
-            // so a long reason never squeezes the step name.
+            // The status stays one short badge beside the step; an error reason gets its own full-width line below,
+            // so a long reason never squeezes the step name. The badge shows only once a run starts.
             Label statusLabel = new Label();
+            statusLabel.getStyleClass().add("status");
             statusLabel.setMinWidth(Region.USE_PREF_SIZE);
-            HBox header = new HBox(12.0, stepLabel, statusLabel);
+            statusLabel.managedProperty().bind(statusLabel.textProperty().isNotEmpty());
+            statusLabel.visibleProperty().bind(statusLabel.managedProperty());
+            HBox header = new HBox(8.0, numberLabel, stepLabel, statusLabel);
             header.setAlignment(Pos.CENTER_LEFT);
             Label reasonLabel = new Label();
             reasonLabel.setWrapText(true);
             reasonLabel.setMaxWidth(Double.MAX_VALUE);
-            reasonLabel.setStyle("-fx-text-fill: #b00020;");
+            reasonLabel.getStyleClass().add("error-text");
+            reasonLabel.setPadding(new Insets(0, 0, 0, 32));
             reasonLabel.managedProperty().bind(reasonLabel.textProperty().isNotEmpty());
             reasonLabel.visibleProperty().bind(reasonLabel.managedProperty());
-            stepsBox.getChildren().add(new VBox(2.0, header, reasonLabel));
+            VBox row = new VBox(2.0, header, reasonLabel);
+            row.getStyleClass().add("step-row");
+            stepsBox.getChildren().add(row);
             statusLabels.add(statusLabel);
             reasonLabels.add(reasonLabel);
         }
@@ -328,8 +349,7 @@ public class MainController {
         setControlsDisabled(true);
         summaryLabel.setText("");
         finishedSteps.clear();
-        String pending = StepStatus.PENDING.displayName();
-        statusLabels.forEach(label -> label.setText(pending));
+        statusLabels.forEach(label -> setStatus(label, StepStatus.PENDING));
         reasonLabels.forEach(label -> label.setText(""));
 
         List<PreparationStep> plan = currentPlan;
@@ -363,16 +383,23 @@ public class MainController {
         if (index < 0 || index >= statusLabels.size()) {
             return;
         }
-        statusLabels.get(index).setText(result.status().displayName());
+        setStatus(statusLabels.get(index), result.status());
         reasonLabels.get(index).setText(result.status() == StepStatus.ERROR ? result.reason().orElse("") : "");
         if (result.status() == StepStatus.OK || result.status() == StepStatus.ERROR) {
             finishedSteps.set(index);
         }
     }
 
+    /** Shows {@code status} as the step's badge: its word and its colour class from atlas.css. */
+    private static void setStatus(Label label, StepStatus status) {
+        label.setText(status.displayName());
+        label.getStyleClass().removeIf(styleClass -> styleClass.startsWith("status-"));
+        label.getStyleClass().add("status-" + status.name().toLowerCase(Locale.ROOT));
+    }
+
     private void markUnfinishedAsInterrupted() {
         for (int i = finishedSteps.nextClearBit(0); i < statusLabels.size(); i = finishedSteps.nextClearBit(i + 1)) {
-            statusLabels.get(i).setText(StepStatus.ERROR.displayName());
+            setStatus(statusLabels.get(i), StepStatus.ERROR);
             reasonLabels.get(i).setText(INTERRUPTED_REASON);
         }
     }

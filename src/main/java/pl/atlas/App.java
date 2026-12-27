@@ -69,8 +69,12 @@ public class App extends Application {
         uiPreferences = UiPreferences.createDefault();
         List<String> templateProblems = installBundledTemplates();
         String first = securityStore.state() == SecurityState.FIRST_RUN ? "setup" : "lock";
-        scene = new Scene(loadFXML(first), 640, 480);
+        scene = new Scene(loadFXML(first), 820, 680);
+        // One look for every screen: tokens and shared classes (ui-main-view)
+        scene.getStylesheets().add(App.class.getResource("atlas.css").toExternalForm());
         stage.setTitle("Atlas");
+        stage.setMinWidth(720);
+        stage.setMinHeight(600);
         stage.setScene(scene);
         stage.setOnCloseRequest(event -> {
             if (preparationRunning.get()) {

@@ -12,7 +12,7 @@
 
 <VBox alignment="TOP_LEFT" spacing="12.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pl.atlas.SettingsController">
    <children>
-      <Label text="Ustawienia" style="-fx-font-size: 18px;" />
+      <Label text="Ustawienia" styleClass="title" />
       <GridPane hgap="8.0" vgap="8.0">
          <columnConstraints>
             <ColumnConstraints minWidth="130.0" />
@@ -34,7 +34,7 @@
             <Button text="Wybierz…" onAction="#chooseWorking" GridPane.rowIndex="3" GridPane.columnIndex="2" />
          </children>
       </GridPane>
-      <Label text="Nazwy projektów (INF.04)" style="-fx-font-size: 14px;" />
+      <Label text="Nazwy projektów (INF.04)" styleClass="card-title" />
       <GridPane hgap="8.0" vgap="8.0">
          <columnConstraints>
             <ColumnConstraints minWidth="130.0" />
@@ -61,9 +61,9 @@
             <Label fx:id="savedLabel" />
          </children>
       </HBox>
-      <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent;">
+      <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="plain-scroll">
          <content>
-            <Label fx:id="errorLabel" wrapText="true" style="-fx-text-fill: #b00020;" />
+            <Label fx:id="errorLabel" wrapText="true" styleClass="error-text" />
          </content>
       </ScrollPane>
    </children>
