@@ -111,8 +111,8 @@ The console and desktop (JavaFX, Swing) templates ship inside Atlas. On every st
 
 #### Automated
 
-- [ ] 1.1 All unit tests pass: `mvn -q test`
-- [ ] 1.2 Template sources tracked by git
+- [x] 1.1 All unit tests pass: `mvn -q test` — 822aad4
+- [x] 1.2 Template sources tracked by git — 822aad4
 
 #### Manual
 
@@ -123,4 +123,4 @@ The console and desktop (JavaFX, Swing) templates ship inside Atlas. On every st
 
 #### Automated
 
-- [ ] 2.1 PRD contains FR-022
+- [x] 2.1 PRD contains FR-022 — 1206d57

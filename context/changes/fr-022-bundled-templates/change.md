@@ -1,7 +1,7 @@
 ---
 change_id: fr-022-bundled-templates
 title: Ship the Java templates with Atlas and install them into the templates folder on start (FR-022)
-status: plan_reviewed
+status: impl_reviewed
 created: 2026-12-27
 updated: 2026-12-27
 archived_at: null
