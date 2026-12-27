@@ -1,7 +1,7 @@
 ---
 change_id: fr-020-desktop-toolkit
 title: Choose JavaFX or Swing for the INF.04 desktop project (FR-020)
-status: plan_reviewed
+status: impl_reviewed
 created: 2026-12-27
 updated: 2026-12-27
 archived_at: null

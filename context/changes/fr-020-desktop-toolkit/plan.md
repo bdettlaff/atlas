@@ -175,14 +175,14 @@ The JavaFX template moves from `desktopowa\` to `desktopowa\javafx\`; a station 
 
 #### Manual
 
-- [ ] 1.2 Reviewer confirms the toolkit reaches only the desktop create step and console/mobile/web behaviour is unchanged
+- [x] 1.2 Reviewer confirms the toolkit reaches only the desktop create step and console/mobile/web behaviour is unchanged
 
 ### Phase 2: Main-screen choice, templates and PRD
 
 #### Automated
 
-- [ ] 2.1 Project compiles and all tests pass: `mvn -q test`
-- [ ] 2.2 Both templates compile offline
+- [x] 2.1 Project compiles and all tests pass: `mvn -q test` — 92f4bda
+- [x] 2.2 Both templates compile offline — 92f4bda
 
 #### Manual
 
