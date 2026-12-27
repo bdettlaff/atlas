@@ -136,7 +136,7 @@ User (2026-12-27): "a możesz dodać tak, że utworzę na raz oba foldery? … i
 
 #### Manual
 
-- [ ] 1.4 Backend part (Node.js and Django) and frontend part work from Atlas
+- [x] 1.4 Backend part (Node.js and Django) and frontend part work from Atlas — manual OK
 
 ### Phase 2: Both technologies at once (user feedback after Phase 1)
 
@@ -147,4 +147,4 @@ User (2026-12-27): "a możesz dodać tak, że utworzę na raz oba foldery? … i
 
 #### Manual
 
-- [ ] 2.3 Both technologies at once, switching back, choices remembered
+- [x] 2.3 Both technologies at once, switching back, choices remembered — manual OK
