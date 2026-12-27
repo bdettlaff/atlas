@@ -13,6 +13,7 @@
 <VBox alignment="TOP_LEFT" spacing="12.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pl.atlas.MainController">
    <fx:define>
       <ToggleGroup fx:id="examGroup" />
+      <ToggleGroup fx:id="toolkitGroup" />
    </fx:define>
    <children>
       <Label text="Przygotowanie stanowiska" style="-fx-font-size: 18px;" />
@@ -32,6 +33,13 @@
                   <CheckBox fx:id="desktopCheck" text="desktopowa" />
                   <CheckBox fx:id="mobileCheck" text="mobilna" />
                   <CheckBox fx:id="webCheck" text="webowa" />
+               </children>
+            </HBox>
+            <HBox fx:id="toolkitBox" alignment="CENTER_LEFT" spacing="12.0">
+               <children>
+                  <Label text="Technologia części desktopowej:" />
+                  <RadioButton fx:id="javafxRadio" text="JavaFX" toggleGroup="$toolkitGroup" />
+                  <RadioButton fx:id="swingRadio" text="Swing" toggleGroup="$toolkitGroup" />
                </children>
             </HBox>
          </children>

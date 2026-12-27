@@ -31,6 +31,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import pl.atlas.preparation.DesktopToolkit;
 import pl.atlas.preparation.Exam;
 import pl.atlas.preparation.Inf04Part;
 import pl.atlas.preparation.PreparationPlanner;
@@ -57,6 +58,7 @@ public class MainController {
     private final PathValidator pathValidator;
     private final Map<Exam, RadioButton> examRadios = new EnumMap<>(Exam.class);
     private final Map<Inf04Part, CheckBox> partChecks = new EnumMap<>(Inf04Part.class);
+    private final Map<DesktopToolkit, RadioButton> toolkitRadios = new EnumMap<>(DesktopToolkit.class);
     private final List<Label> statusLabels = new ArrayList<>();
     private final List<Label> reasonLabels = new ArrayList<>();
     private final BitSet finishedSteps = new BitSet();
@@ -80,6 +82,14 @@ public class MainController {
     private CheckBox mobileCheck;
     @FXML
     private CheckBox webCheck;
+    @FXML
+    private ToggleGroup toolkitGroup;
+    @FXML
+    private HBox toolkitBox;
+    @FXML
+    private RadioButton javafxRadio;
+    @FXML
+    private RadioButton swingRadio;
     @FXML
     private Label stepsHeader;
     @FXML
@@ -120,6 +130,14 @@ public class MainController {
             check.setSelected(defaults.contains(part));
             check.selectedProperty().addListener((obs, was, now) -> refresh());
         });
+        toolkitRadios.put(DesktopToolkit.JAVAFX, javafxRadio);
+        toolkitRadios.put(DesktopToolkit.SWING, swingRadio);
+        toolkitRadios.forEach((toolkit, radio) -> radio.setText(toolkit.displayName()));
+        toolkitGroup.selectToggle(toolkitRadios.get(DesktopToolkit.defaultToolkit()));
+        // A radio group may end up with no selection; the plan then falls back to the default toolkit
+        toolkitGroup.selectedToggleProperty().addListener((obs, was, now) -> refresh());
+        // The choice matters only for the desktop part (FR-020)
+        toolkitBox.disableProperty().bind(desktopCheck.selectedProperty().not());
         examGroup.selectToggle(null);
         examGroup.selectedToggleProperty().addListener((obs, was, now) -> refresh());
         // Validated once when the screen opens and again before a run — not on every click (file I/O may block).
@@ -150,7 +168,7 @@ public class MainController {
             if (error.isPresent()) {
                 showMessage(error.get());
             } else {
-                currentPlan = PreparationPlanner.plan(exam.get(), parts);
+                currentPlan = PreparationPlanner.plan(exam.get(), parts, selectedToolkit());
                 renderSteps();
                 messageLabel.setText("");
                 setStepsHeaderShown(true);
@@ -229,7 +247,9 @@ public class MainController {
         if (exam == Exam.INF_04) {
             // EnumSet iterates in Inf04Part declaration order.
             String parts = selectedParts().stream()
-                    .map(Inf04Part::displayName)
+                    .map(part -> part == Inf04Part.DESKTOP
+                            ? part.displayName() + " (" + selectedToolkit().displayName() + ")"
+                            : part.displayName())
                     .collect(Collectors.joining(", "));
             text.append(" (części: ").append(parts).append(")");
         }
@@ -323,6 +343,7 @@ public class MainController {
     private void setControlsDisabled(boolean disabled) {
         examRadios.values().forEach(radio -> radio.setDisable(disabled));
         partChecks.values().forEach(check -> check.setDisable(disabled));
+        toolkitRadios.values().forEach(radio -> radio.setDisable(disabled));
         prepareButton.setDisable(disabled);
         settingsButton.setDisable(disabled);
     }
@@ -347,6 +368,15 @@ public class MainController {
                 .filter(entry -> entry.getValue() == selected)
                 .map(Map.Entry::getKey)
                 .findFirst();
+    }
+
+    private DesktopToolkit selectedToolkit() {
+        Toggle selected = toolkitGroup.getSelectedToggle();
+        return toolkitRadios.entrySet().stream()
+                .filter(entry -> entry.getValue() == selected)
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElse(DesktopToolkit.defaultToolkit());
     }
 
     private Set<Inf04Part> selectedParts() {

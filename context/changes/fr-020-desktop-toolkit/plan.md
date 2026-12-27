@@ -171,7 +171,7 @@ The JavaFX template moves from `desktopowa\` to `desktopowa\javafx\`; a station 
 
 #### Automated
 
-- [ ] 1.1 All unit tests pass: `mvn -q test`
+- [x] 1.1 All unit tests pass: `mvn -q test` — 40a1632
 
 #### Manual
 
