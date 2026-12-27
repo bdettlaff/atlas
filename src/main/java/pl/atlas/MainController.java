@@ -43,6 +43,7 @@ import pl.atlas.settings.LoadResult;
 import pl.atlas.settings.PathValidator;
 import pl.atlas.settings.SettingsStore;
 import pl.atlas.settings.StationPaths;
+import pl.atlas.settings.UiPreferences;
 
 public class MainController {
 
@@ -56,6 +57,7 @@ public class MainController {
     private final BooleanProperty preparationRunning;
     private final SettingsStore settingsStore;
     private final PathValidator pathValidator;
+    private final UiPreferences uiPreferences;
     private final Map<Exam, RadioButton> examRadios = new EnumMap<>(Exam.class);
     private final Map<Inf04Part, CheckBox> partChecks = new EnumMap<>(Inf04Part.class);
     private final Map<DesktopToolkit, RadioButton> toolkitRadios = new EnumMap<>(DesktopToolkit.class);
@@ -106,11 +108,12 @@ public class MainController {
     private Button settingsButton;
 
     public MainController(PreparationRunner runner, BooleanProperty preparationRunning,
-                          SettingsStore settingsStore, PathValidator pathValidator) {
+                          SettingsStore settingsStore, PathValidator pathValidator, UiPreferences uiPreferences) {
         this.runner = Objects.requireNonNull(runner, "runner");
         this.preparationRunning = Objects.requireNonNull(preparationRunning, "preparationRunning");
         this.settingsStore = Objects.requireNonNull(settingsStore, "settingsStore");
         this.pathValidator = Objects.requireNonNull(pathValidator, "pathValidator");
+        this.uiPreferences = Objects.requireNonNull(uiPreferences, "uiPreferences");
     }
 
     @FXML
@@ -133,9 +136,14 @@ public class MainController {
         toolkitRadios.put(DesktopToolkit.JAVAFX, javafxRadio);
         toolkitRadios.put(DesktopToolkit.SWING, swingRadio);
         toolkitRadios.forEach((toolkit, radio) -> radio.setText(toolkit.displayName()));
-        toolkitGroup.selectToggle(toolkitRadios.get(DesktopToolkit.defaultToolkit()));
-        // A radio group may end up with no selection; the plan then falls back to the default toolkit
-        toolkitGroup.selectedToggleProperty().addListener((obs, was, now) -> refresh());
+        // The last choice is remembered between runs (FR-021)
+        toolkitGroup.selectToggle(toolkitRadios.get(uiPreferences.desktopToolkit()));
+        toolkitGroup.selectedToggleProperty().addListener((obs, was, now) -> {
+            if (now != null) {
+                uiPreferences.setDesktopToolkit(selectedToolkit());
+            }
+            refresh();
+        });
         // The choice matters only for the desktop part (FR-020)
         toolkitBox.disableProperty().bind(desktopCheck.selectedProperty().not());
         examGroup.selectToggle(null);

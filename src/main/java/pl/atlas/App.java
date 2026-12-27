@@ -16,6 +16,7 @@ import pl.atlas.security.SecurityStore;
 import pl.atlas.settings.PathValidator;
 import pl.atlas.settings.SettingsStore;
 import pl.atlas.settings.SystemLocations;
+import pl.atlas.settings.UiPreferences;
 import pl.atlas.steps.BootstrapStep;
 import pl.atlas.steps.IntellijJdkStep;
 import pl.atlas.steps.MysqlCleanStep;
@@ -40,6 +41,7 @@ public class App extends Application {
     private static SystemLocations systemLocations;
     private static SettingsStore settingsStore;
     private static PathValidator pathValidator;
+    private static UiPreferences uiPreferences;
 
     @Override
     public void start(Stage stage) throws IOException {
@@ -57,6 +59,7 @@ public class App extends Application {
         systemLocations = SystemLocations.fromEnvironment();
         settingsStore = SettingsStore.createDefault();
         pathValidator = new PathValidator(systemLocations);
+        uiPreferences = UiPreferences.createDefault();
         String first = securityStore.state() == SecurityState.FIRST_RUN ? "setup" : "lock";
         scene = new Scene(loadFXML(first), 640, 480);
         stage.setTitle("Atlas");
@@ -92,7 +95,7 @@ public class App extends Application {
             return new LockController(securityStore, throttle);
         }
         if (type == MainController.class) {
-            return new MainController(preparationRunner, preparationRunning, settingsStore, pathValidator);
+            return new MainController(preparationRunner, preparationRunning, settingsStore, pathValidator, uiPreferences);
         }
         if (type == SettingsController.class) {
             return new SettingsController(settingsStore, pathValidator, systemLocations);
