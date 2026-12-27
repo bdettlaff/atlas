@@ -139,7 +139,7 @@ User feedback: GridLayout must be a default dependency, and stations **never** h
 
 #### Manual
 
-- [ ] 1.3 Mobile part: create OK; Desktop\mobile syncs and runs in Android Studio
+- [x] 1.3 Mobile part: create OK; Desktop\mobile syncs and runs in Android Studio — manual OK
 
 ### Phase 2: Fully offline Android (user feedback after Phase 1)
 
@@ -150,4 +150,4 @@ User feedback: GridLayout must be a default dependency, and stations **never** h
 
 #### Manual
 
-- [ ] 2.3 Internet off from the start: mobile project syncs, GridLayout usable, runs
+- [x] 2.3 Internet off from the start: mobile project syncs, GridLayout usable, runs — manual OK
