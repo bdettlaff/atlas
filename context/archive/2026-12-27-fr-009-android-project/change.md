@@ -1,10 +1,10 @@
 ---
 change_id: fr-009-android-project
 title: Create the INF.04 mobile (Android, Java, Views) project from a bundled template (FR-009)
-status: impl_reviewed
+status: archived
 created: 2026-12-27
 updated: 2026-12-27
-archived_at: null
+archived_at: 2026-12-27T18:40:13Z
 ---
 
 ## Notes
