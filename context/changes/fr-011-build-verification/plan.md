@@ -81,4 +81,4 @@ Temp folders are deleted afterwards (best effort). `AndroidSdk`: `ANDROID_HOME`,
 
 #### Manual
 
-- [ ] 1.3 Atlas.exe: verify steps OK, option off works, option remembered
+- [x] 1.3 Atlas.exe: verify steps OK, option off works, option remembered — manual OK
