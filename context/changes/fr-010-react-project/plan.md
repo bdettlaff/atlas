@@ -84,4 +84,4 @@
 
 #### Manual
 
-- [ ] 1.3 Web part: delete and create OK; Desktop\web runs and builds offline
+- [x] 1.3 Web part: delete and create OK; Desktop\web runs and builds offline — 6734080
