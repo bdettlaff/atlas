@@ -66,7 +66,7 @@ The JavaFX/Swing choice on the main screen (FR-020) survives restarts: Atlas sel
 
 #### Automated
 
-- [ ] 1.1 All unit tests pass: `mvn -q test`
+- [x] 1.1 All unit tests pass: `mvn -q test` — 6d2cc38
 
 #### Manual
 
