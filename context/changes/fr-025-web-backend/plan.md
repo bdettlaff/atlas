@@ -87,9 +87,9 @@ INF.04 gets a fifth part, "webowa backend", whose project is created from a bund
 
 #### Automated
 
-- [ ] 1.1 Unit tests pass
-- [ ] 1.2 App folder builds with the jar-vs-index guard
-- [ ] 1.3 Station simulation: Django venv and Node server work offline
+- [x] 1.1 Unit tests pass — eeac9ce
+- [x] 1.2 App folder builds with the jar-vs-index guard — eeac9ce
+- [x] 1.3 Station simulation: Django venv and Node server work offline — eeac9ce
 
 #### Manual
 

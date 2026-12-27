@@ -1,7 +1,7 @@
 ---
 change_id: fr-025-web-backend
 title: INF.04 "webowa backend" part (Node.js or Django) and rename "webowa" to "webowa frontend"
-status: planned
+status: impl_reviewed
 created: 2026-12-27
 updated: 2026-12-27
 archived_at: null
