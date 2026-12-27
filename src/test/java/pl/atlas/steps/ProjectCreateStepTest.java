@@ -338,16 +338,53 @@ class ProjectCreateStepTest {
     }
 
     @Test
-    void otherPartsAreNotImplementedAndNothingCreated() throws Exception {
+    void mobilePartIsNotImplementedAndNothingCreated() throws Exception {
         fillTemplate();
-        for (Inf04Part part : new Inf04Part[] {Inf04Part.MOBILE, Inf04Part.WEB}) {
-            write(templates.resolve(part.displayName()).resolve("plik.txt"), "x");
+        write(templates.resolve("mobilna").resolve("plik.txt"), "x");
 
-            Exception e = assertThrows(Exception.class, () -> run(part));
+        Exception e = assertThrows(Exception.class, () -> run(Inf04Part.MOBILE));
 
-            assertEquals("Tworzenie projektu dla części " + part.displayName() + " nie jest jeszcze zaimplementowane",
-                    e.getMessage());
-        }
+        assertEquals("Tworzenie projektu dla części mobilna nie jest jeszcze zaimplementowane", e.getMessage());
+        assertEquals(Set.of(), listing(working));
+    }
+
+    @Test
+    void webProjectIsExactCopyOfItsTemplate() throws Exception {
+        Path webTemplate = templates.resolve("webowa");
+        write(webTemplate.resolve("package.json"), "{\"name\": \"web\", \"private\": true}");
+        write(webTemplate.resolve("src").resolve("App.jsx"), "export default function App() {}");
+        write(webTemplate.resolve("node_modules").resolve(".bin").resolve("vite.cmd"), "@node vite.js %*");
+        Path nativeFile = webTemplate.resolve("node_modules").resolve("@rolldown").resolve("binding-win32-x64-msvc")
+                .resolve("rolldown-binding.win32-x64-msvc.node");
+        Files.createDirectories(nativeFile.getParent());
+        Files.write(nativeFile, new byte[] {'M', 'Z', 0, (byte) 0x90, 0, (byte) 0xFF});
+
+        run(Inf04Part.WEB);
+
+        Path project = working.resolve("web");
+        assertEquals(listing(webTemplate), listing(project));
+        assertArrayEquals(Files.readAllBytes(nativeFile),
+                Files.readAllBytes(project.resolve(webTemplate.relativize(nativeFile))));
+        assertNoFreshSibling("web");
+        assertFalse(Files.exists(working.resolve("konsola"), LinkOption.NOFOLLOW_LINKS));
+    }
+
+    @Test
+    void webProjectUsesCustomName() throws Exception {
+        write(templates.resolve("webowa").resolve("index.html"), "<html></html>");
+
+        run(Inf04Part.WEB, working, ProjectNames.defaults().with(Inf04Part.WEB, "strona"));
+
+        assertEquals(Set.of("index.html"), listing(working.resolve("strona")));
+    }
+
+    @Test
+    void emptyWebTemplateIsError() throws Exception {
+        Path webTemplate = Files.createDirectories(templates.resolve("webowa").resolve("node_modules"));
+
+        Exception e = assertThrows(Exception.class, () -> run(Inf04Part.WEB));
+
+        assertEquals("Szablon części webowa jest pusty (" + webTemplate.getParent() + ")", e.getMessage());
         assertEquals(Set.of(), listing(working));
     }
 

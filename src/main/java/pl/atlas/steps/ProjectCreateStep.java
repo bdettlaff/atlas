@@ -16,11 +16,12 @@ import pl.atlas.settings.StationPaths;
 
 /**
  * Creates the project folder {@code <working>\<name>} of the step's INF.04 part (FR-017), with the name taken from
- * the validated snapshot (FR-013). The console (FR-017) and desktop (FR-008) parts are generated so far:
- * {@code <templates>\konsolowa}, or for the desktop part the subfolder of {@code <templates>\desktopowa} named by the
+ * the validated snapshot (FR-013). The console (FR-017), desktop (FR-008) and web (FR-010) parts are generated so
+ * far: {@code <templates>\konsolowa} or {@code <templates>\webowa} (a Vite + React project with its
+ * {@code node_modules}), or for the desktop part the subfolder of {@code <templates>\desktopowa} named by the
  * step's toolkit ({@code javafx} or {@code swing}, FR-020), is copied unchanged (the JavaFX template bundles JavaFX in
- * its {@code lib} folder, so no internet or build cache is needed); the mobile and web parts end with an error saying
- * they are not implemented yet.
+ * its {@code lib} folder, so no internet or build cache is needed); the mobile part ends with an error saying it is
+ * not implemented yet.
  * <p>
  * Every safety check runs before anything is written: the name is re-checked against
  * {@link ProjectNames#isValidName} (and must not be {@code bootstrap}); the template's real path must neither lie in
@@ -72,8 +73,8 @@ public final class ProjectCreateStep implements StepHandler {
         Inf04Part part = step.part().orElseThrow(() -> new IllegalArgumentException(
                 "Krok " + step.kind() + " wymaga części"));
         switch (part) {
-            // Console (FR-017) and desktop (FR-008) templates are self-contained projects copied unchanged
-            case CONSOLE -> copyTemplate(part, paths.templates().resolve(part.displayName()), part.displayName(),
+            // Console (FR-017), desktop (FR-008) and web (FR-010) templates are self-contained projects copied unchanged
+            case CONSOLE, WEB -> copyTemplate(part, paths.templates().resolve(part.displayName()), part.displayName(),
                     paths);
             case DESKTOP -> {
                 // The desktop template has one subfolder per toolkit (FR-020)
@@ -82,7 +83,7 @@ public final class ProjectCreateStep implements StepHandler {
                 copyTemplate(part, paths.templates().resolve(part.displayName()).resolve(toolkit.folder()),
                         part.displayName() + " (" + toolkit.displayName() + ")", paths);
             }
-            case MOBILE, WEB -> throw new IOException(
+            case MOBILE -> throw new IOException(
                     "Tworzenie projektu dla części " + part.displayName() + " nie jest jeszcze zaimplementowane");
         }
     }
