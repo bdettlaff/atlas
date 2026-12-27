@@ -76,8 +76,8 @@ Temp folders are deleted afterwards (best effort). `AndroidSdk`: `ANDROID_HOME`,
 
 #### Automated
 
-- [ ] 1.1 Unit tests pass
-- [ ] 1.2 Real run from the app folder: every project verifies OK and stays unchanged
+- [x] 1.1 Unit tests pass — 393ff93
+- [x] 1.2 Real run from the app folder: every project verifies OK and stays unchanged — 393ff93
 
 #### Manual
 

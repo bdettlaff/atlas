@@ -1,7 +1,7 @@
 ---
 change_id: fr-011-build-verification
 title: Verify that every created INF.04 project builds offline (FR-011)
-status: planned
+status: impl_reviewed
 created: 2026-12-28
 updated: 2026-12-28
 archived_at: null

@@ -3,3 +3,4 @@
 - plan · JVM for Gradle and javac → Atlas's own full JDK 21 (always present)
 - plan · Android SDK location → env vars, Android Studio config, default folder
 - plan-review · F1 daemon → --no-daemon + temp copy; F2/F3 → accept, verify in real run
+- impl-review · F1 vague failure line → show first compiler error / Gradle reason (fixed)
