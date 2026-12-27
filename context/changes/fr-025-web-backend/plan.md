@@ -142,8 +142,8 @@ User (2026-12-27): "a możesz dodać tak, że utworzę na raz oba foldery? … i
 
 #### Automated
 
-- [ ] 2.1 Unit tests pass
-- [ ] 2.2 Station simulation creates both backends in one run
+- [x] 2.1 Unit tests pass — 0611a1f
+- [x] 2.2 Station simulation creates both backends in one run — 0611a1f
 
 #### Manual
 
