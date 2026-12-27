@@ -9,7 +9,7 @@ Gotowy program to folder `target\dist\Atlas` (ok. 480 MB), który tworzy `mvn pa
 1. Skopiuj cały folder `Atlas` na stanowisko, np. do `C:\Atlas`, i zostaw go tam na stałe. IntelliJ używa jego folderu `runtime` jako JDK „21”.
 2. Uruchom `Atlas.exe` (raz, bez dwuklików). Pierwszy start trwa do minuty: Atlas tworzy folder szablonów (domyślnie `C:\AtlasSzablony`) i kopiuje do niego wszystkie szablony. Jeśli coś się nie uda, pokaże okno z listą problemów.
 
-Na stanowisku muszą już być: Android Studio z Android SDK i emulatorem API 36, Node.js ≥ 20.19, IntelliJ IDEA i XAMPP.
+Na stanowisku muszą już być: Android Studio z Android SDK i emulatorem API 36, Node.js ≥ 20.19, Python ≥ 3.10 (dla backendu Django), IntelliJ IDEA i XAMPP.
 
 ## Uruchomienie (programista)
 
@@ -21,7 +21,7 @@ Budowanie wymaga Node.js i npm w PATH (pierwszy build z dostępem do internetu l
 
 Paczka offline dla Androida (lokalne repozytorium Maven + dystrybucja Gradle, ok. 260 MB) jest w repozytorium, w `offline\android` (dystrybucja Gradle w dwóch częściach poniżej 100 MB; build je skleja i sprawdza SHA-256). Nic nie trzeba przygotowywać. Tylko po zmianie zależności szablonu `mobilna` odśwież ją na komputerze z internetem i Android SDK: `py tools\prepare_android_offline.py`, potem wpisz nową sumę do `gradle.dist.sha256` w `pom.xml` i zatwierdź `offline\android`.
 
-Przy starcie Atlas instaluje wbudowane szablony (konsolowa, desktopowa\javafx, desktopowa\swing, android-offline, mobilna, webowa, bootstrap) do folderu szablonów tam, gdzie ich brakuje lub są puste; szablonów z jakimkolwiek plikiem nie zmienia.
+Przy starcie Atlas instaluje wbudowane szablony (konsolowa, desktopowa\javafx, desktopowa\swing, android-offline, mobilna, webowa, webowa-backend\node, webowa-backend\django, python-offline, bootstrap) do folderu szablonów tam, gdzie ich brakuje lub są puste; szablonów z jakimkolwiek plikiem nie zmienia.
 
 Przy pierwszym uruchomieniu Atlas prosi o ustawienie PIN-u (6–8 cyfr) i hasła głównego. Kolejne uruchomienia zaczynają się od ekranu blokady.
 

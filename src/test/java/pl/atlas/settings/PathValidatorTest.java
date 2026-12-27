@@ -384,14 +384,14 @@ class PathValidatorTest {
     void blankNameRejected() {
         assertEquals(List.of("Nazwa projektu (część konsolowa): nazwa jest wymagana"),
                 withName(Inf04Part.CONSOLE, ""));
-        assertEquals(List.of("Nazwa projektu (część webowa): nazwa jest wymagana"), withName(Inf04Part.WEB, "  "));
+        assertEquals(List.of("Nazwa projektu (część webowa frontend): nazwa jest wymagana"), withName(Inf04Part.WEB, "  "));
     }
 
     @Test
     void illegalCharactersRejected() {
         for (String name : List.of("1web", "_web", "-web", "moja strona", "web.", "strona.www", "a/b", "a\\b",
                 "..", "zażółć", "WEB~1", "a".repeat(51))) {
-            assertEquals(List.of("Nazwa projektu (część webowa): " + CHARACTERS), withName(Inf04Part.WEB, name),
+            assertEquals(List.of("Nazwa projektu (część webowa frontend): " + CHARACTERS), withName(Inf04Part.WEB, name),
                     name);
         }
     }
@@ -413,19 +413,20 @@ class PathValidatorTest {
                 Inf04Part.CONSOLE, "konsola_2024",
                 Inf04Part.DESKTOP, "desktop-app",
                 Inf04Part.MOBILE, "M",
-                Inf04Part.WEB, "w" + "e".repeat(49)))));
+                Inf04Part.WEB, "w" + "e".repeat(49),
+                Inf04Part.WEB_BACKEND, "b" + "e".repeat(49)))));
     }
 
     @Test
     void duplicateNameRejectedIgnoringCase() {
-        assertEquals(List.of("Nazwa projektu (część webowa): taka sama jak dla części „desktopowa”"),
+        assertEquals(List.of("Nazwa projektu (część webowa frontend): taka sama jak dla części „desktopowa”"),
                 withName(Inf04Part.WEB, "DESKTOP"));
         List<String> errors = withNames(ProjectNames.defaults()
                 .with(Inf04Part.DESKTOP, "projekt")
                 .with(Inf04Part.MOBILE, "projekt")
                 .with(Inf04Part.WEB, "Projekt"));
         assertEquals(List.of("Nazwa projektu (część mobilna): taka sama jak dla części „desktopowa”",
-                "Nazwa projektu (część webowa): taka sama jak dla części „desktopowa”"), errors);
+                "Nazwa projektu (część webowa frontend): taka sama jak dla części „desktopowa”"), errors);
     }
 
     @Test
@@ -437,13 +438,13 @@ class PathValidatorTest {
     @Test
     void nameMatchingScreenshotsFolderRejected() {
         // screenshots at <working>\screeny; Windows compares names case-insensitively
-        assertEquals(List.of("Nazwa projektu (część webowa): folder projektu pokrywa się z folderem ze screenami"),
+        assertEquals(List.of("Nazwa projektu (część webowa frontend): folder projektu pokrywa się z folderem ze screenami"),
                 withName(Inf04Part.WEB, "Screeny"));
     }
 
     @Test
     void projectFolderContainingScreenshotsRejected() {
-        assertEquals(List.of("Nazwa projektu (część webowa): folder projektu pokrywa się z folderem ze screenami"),
+        assertEquals(List.of("Nazwa projektu (część webowa frontend): folder projektu pokrywa się z folderem ze screenami"),
                 validate(xampp, desktop.resolve("web").resolve("screeny"), templates, desktop));
     }
 
@@ -465,7 +466,7 @@ class PathValidatorTest {
     void projectFolderThatIsJunctionOutsideWorkingRejected() throws IOException, InterruptedException {
         Path outside = Files.createDirectories(root.resolve("dane"));
         junction(desktop.resolve("web"), outside);
-        assertEquals(List.of("Nazwa projektu (część webowa): folder projektu jest dowiązaniem prowadzącym poza folder "
+        assertEquals(List.of("Nazwa projektu (część webowa frontend): folder projektu jest dowiązaniem prowadzącym poza folder "
                 + "roboczy (" + outside.toRealPath() + ")"), withNames(ProjectNames.defaults()));
     }
 

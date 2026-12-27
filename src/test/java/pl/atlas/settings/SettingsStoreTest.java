@@ -64,7 +64,8 @@ class SettingsStoreTest {
                 Inf04Part.CONSOLE, "Konsola_2",
                 Inf04Part.DESKTOP, "okienka",
                 Inf04Part.MOBILE, "apka-mobilna",
-                Inf04Part.WEB, "strona"));
+                Inf04Part.WEB, "strona",
+                Inf04Part.WEB_BACKEND, "serwer"));
         StationPaths paths = new StationPaths(Path.of("D:\\xampp"), Path.of("D:\\s"), Path.of("D:\\t"),
                 Path.of("D:\\w"), names);
         store.save(paths);

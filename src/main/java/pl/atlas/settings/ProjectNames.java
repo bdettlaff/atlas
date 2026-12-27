@@ -34,13 +34,14 @@ public record ProjectNames(Map<Inf04Part, String> byPart) {
         byPart = Collections.unmodifiableMap(copy);
     }
 
-    /** {@code konsola}, {@code desktop}, {@code mobile}, {@code web}. */
+    /** {@code konsola}, {@code desktop}, {@code mobile}, {@code web}, {@code backend}. */
     public static ProjectNames defaults() {
         return new ProjectNames(Map.of(
                 Inf04Part.CONSOLE, "konsola",
                 Inf04Part.DESKTOP, "desktop",
                 Inf04Part.MOBILE, "mobile",
-                Inf04Part.WEB, "web"));
+                Inf04Part.WEB, "web",
+                Inf04Part.WEB_BACKEND, "backend"));
     }
 
     /**

@@ -93,6 +93,16 @@ class BundledTemplatesTest {
                 "gradlew.bat", "settings.gradle.kts")));
         assertFalse(unitFiles(bundled, "mobilna").stream()
                 .anyMatch(f -> f.endsWith(".kt") || f.endsWith("local.properties")));
+        // Web backend (FR-025): Node.js with node_modules (sqlite3 with its prebuilt binary), Django + its wheels
+        assertTrue(unitFiles(bundled, "webowa-backend/node").containsAll(Set.of("package.json", "package-lock.json",
+                "index.js", "node_modules/express/package.json", "node_modules/underscore/package.json",
+                "node_modules/sqlite3/build/Release/node_sqlite3.node")));
+        assertTrue(unitFiles(bundled, "webowa-backend/django").containsAll(Set.of("manage.py",
+                "backend/settings.py", ".gitignore")));
+        Set<String> wheels = unitFiles(bundled, "python-offline");
+        for (String wheel : List.of("django-5.2.", "asgiref-", "sqlparse-", "tzdata-")) {
+            assertTrue(wheels.stream().anyMatch(f -> f.startsWith("wheels/" + wheel) && f.endsWith(".whl")), wheel);
+        }
         // Stations have no internet: the Gradle distribution and every artifact ship in the offline bundle
         Set<String> offline = unitFiles(full, BundledTemplates.ANDROID_OFFLINE);
         assertTrue(offline.contains(BundledTemplates.GRADLE_DIST));
@@ -125,7 +135,7 @@ class BundledTemplatesTest {
         BundledTemplates.Result result = bundled.install(templates);
 
         assertEquals(List.of("konsolowa", "desktopowa\\javafx", "desktopowa\\swing", "mobilna", "webowa",
-                "bootstrap"), result.installed());
+                "webowa-backend\\node", "webowa-backend\\django", "python-offline", "bootstrap"), result.installed());
         assertEquals(List.of(), result.errors());
         for (String sub : StationPaths.TEMPLATE_SUBFOLDERS) {
             assertTrue(Files.isDirectory(templates.resolve(sub)), sub);
@@ -164,8 +174,8 @@ class BundledTemplatesTest {
 
         BundledTemplates.Result result = bundled.install(templates);
 
-        assertEquals(List.of("desktopowa\\javafx", "desktopowa\\swing", "mobilna", "webowa", "bootstrap"),
-                result.installed());
+        assertEquals(List.of("desktopowa\\javafx", "desktopowa\\swing", "mobilna", "webowa", "webowa-backend\\node",
+                "webowa-backend\\django", "python-offline", "bootstrap"), result.installed());
         assertEquals(Set.of("notatka.txt"), files(console));
         assertEquals("moje", Files.readString(console.resolve("notatka.txt")));
     }

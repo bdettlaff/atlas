@@ -14,6 +14,7 @@
    <fx:define>
       <ToggleGroup fx:id="examGroup" />
       <ToggleGroup fx:id="toolkitGroup" />
+      <ToggleGroup fx:id="backendGroup" />
    </fx:define>
    <children>
       <Label text="Przygotowanie stanowiska" style="-fx-font-size: 18px;" />
@@ -32,7 +33,8 @@
                   <CheckBox fx:id="consoleCheck" text="konsolowa" />
                   <CheckBox fx:id="desktopCheck" text="desktopowa" />
                   <CheckBox fx:id="mobileCheck" text="mobilna" />
-                  <CheckBox fx:id="webCheck" text="webowa" />
+                  <CheckBox fx:id="webCheck" text="webowa frontend" />
+                  <CheckBox fx:id="webBackendCheck" text="webowa backend" />
                </children>
             </HBox>
             <HBox fx:id="toolkitBox" alignment="CENTER_LEFT" spacing="12.0">
@@ -40,6 +42,13 @@
                   <Label text="Technologia części desktopowej:" />
                   <RadioButton fx:id="javafxRadio" text="JavaFX" toggleGroup="$toolkitGroup" />
                   <RadioButton fx:id="swingRadio" text="Swing" toggleGroup="$toolkitGroup" />
+               </children>
+            </HBox>
+            <HBox fx:id="backendBox" alignment="CENTER_LEFT" spacing="12.0">
+               <children>
+                  <Label text="Technologia części webowa backend:" />
+                  <RadioButton fx:id="nodeRadio" text="Node.js" toggleGroup="$backendGroup" />
+                  <RadioButton fx:id="djangoRadio" text="Django" toggleGroup="$backendGroup" />
                </children>
             </HBox>
          </children>

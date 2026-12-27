@@ -7,6 +7,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Objects;
 
+import pl.atlas.preparation.BackendFramework;
 import pl.atlas.preparation.DesktopToolkit;
 import pl.atlas.preparation.Inf04Part;
 import pl.atlas.preparation.PreparationStep;
@@ -18,10 +19,14 @@ import pl.atlas.settings.StationPaths;
  * Creates the project folder {@code <working>\<name>} of the step's INF.04 part (FR-017), with the name taken from
  * the validated snapshot (FR-013). Every part is generated from its template, copied unchanged:
  * {@code <templates>\konsolowa} (FR-017), {@code <templates>\mobilna} (FR-009, a Java Android project),
- * {@code <templates>\webowa} (FR-010, a Vite + React project with its {@code node_modules}), or for the desktop part
- * (FR-008) the subfolder of {@code <templates>\desktopowa} named by the step's toolkit ({@code javafx} or
- * {@code swing}, FR-020; the JavaFX template bundles JavaFX in its {@code lib} folder, so no internet or build cache
- * is needed).
+ * {@code <templates>\webowa} (FR-010, the frontend part: a Vite + React project with its {@code node_modules}), for
+ * the desktop part (FR-008) the subfolder of {@code <templates>\desktopowa} named by the step's toolkit
+ * ({@code javafx} or {@code swing}, FR-020; the JavaFX template bundles JavaFX in its {@code lib} folder, so no
+ * internet or build cache is needed), and for the web backend part (FR-025) the subfolder of
+ * {@code <templates>\webowa-backend} named by the step's framework: {@code node} (Express, Underscore.js and SQLite
+ * with their {@code node_modules}) or {@code django}, whose project then gets its {@code .venv} with Django installed
+ * from the bundled wheels (see {@link DjangoEnvironment}); a failed {@code .venv} fails the step and leaves the project
+ * for the next delete step.
  * <p>
  * Every safety check runs before anything is written: the name is re-checked against
  * {@link ProjectNames#isValidName} (and must not be {@code bootstrap}); the template's real path must neither lie in
@@ -57,13 +62,19 @@ public final class ProjectCreateStep implements StepHandler {
     }
 
     private final BeforeMove beforeMove;
+    private final DjangoEnvironment django;
 
     public ProjectCreateStep() {
-        this(fresh -> { });
+        this(fresh -> { }, new ProcessCommandRunner());
     }
 
     ProjectCreateStep(BeforeMove beforeMove) {
+        this(beforeMove, new ProcessCommandRunner());
+    }
+
+    ProjectCreateStep(BeforeMove beforeMove, CommandRunner runner) {
         this.beforeMove = Objects.requireNonNull(beforeMove, "beforeMove");
+        this.django = new DjangoEnvironment(runner);
     }
 
     @Override
@@ -74,23 +85,34 @@ public final class ProjectCreateStep implements StepHandler {
                 "Krok " + step.kind() + " wymaga części"));
         switch (part) {
             // Console (FR-017), mobile (FR-009) and web (FR-010) templates are self-contained projects copied unchanged
-            case CONSOLE, MOBILE, WEB -> copyTemplate(part, paths.templates().resolve(part.displayName()),
+            case CONSOLE, MOBILE, WEB -> copyTemplate(part, paths.templates().resolve(part.templateFolder()),
                     part.displayName(), paths);
             case DESKTOP -> {
                 // The desktop template has one subfolder per toolkit (FR-020)
                 DesktopToolkit toolkit = step.toolkit().orElseThrow(() -> new IllegalArgumentException(
                         "Krok " + step.kind() + " wymaga technologii"));
-                copyTemplate(part, paths.templates().resolve(part.displayName()).resolve(toolkit.folder()),
+                copyTemplate(part, paths.templates().resolve(part.templateFolder()).resolve(toolkit.folder()),
                         part.displayName() + " (" + toolkit.displayName() + ")", paths);
+            }
+            case WEB_BACKEND -> {
+                // The backend template has one subfolder per framework (FR-025)
+                BackendFramework backend = step.backend().orElseThrow(() -> new IllegalArgumentException(
+                        "Krok " + step.kind() + " wymaga technologii backendu"));
+                Path project = copyTemplate(part,
+                        paths.templates().resolve(part.templateFolder()).resolve(backend.folder()),
+                        part.displayName() + " (" + backend.displayName() + ")", paths);
+                if (backend == BackendFramework.DJANGO) {
+                    django.create(project, paths.templates().resolve(DjangoEnvironment.WHEELS));
+                }
             }
         }
     }
 
     /**
-     * Creates {@code <working>\<name>} as an exact copy of {@code template}; {@code label} names the template in
-     * messages (e.g. {@code desktopowa (Swing)}).
+     * Creates {@code <working>\<name>} as an exact copy of {@code template} and returns its checked real path;
+     * {@code label} names the template in messages (e.g. {@code desktopowa (Swing)}).
      */
-    private void copyTemplate(Inf04Part part, Path template, String label, StationPaths paths) throws IOException {
+    private Path copyTemplate(Inf04Part part, Path template, String label, StationPaths paths) throws IOException {
         if (!Files.isDirectory(template)) {
             throw new IOException("Szablon części " + label + " nie istnieje (" + template + ")");
         }
@@ -166,6 +188,7 @@ public final class ProjectCreateStep implements StepHandler {
             deleteCreated(target, error);
             throw error;
         }
+        return expected;
     }
 
     private static void checkOverlap(Path realTemplate, Path realWorking, String label) throws IOException {

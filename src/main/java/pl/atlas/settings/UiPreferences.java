@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
+import pl.atlas.preparation.BackendFramework;
 import pl.atlas.preparation.DesktopToolkit;
 
 /**
@@ -14,6 +15,7 @@ import pl.atlas.preparation.DesktopToolkit;
 public class UiPreferences {
 
     private static final String DESKTOP_TOOLKIT_KEY = "desktop.toolkit";
+    private static final String BACKEND_FRAMEWORK_KEY = "web.backend";
 
     private final Preferences node;
 
@@ -49,6 +51,32 @@ public class UiPreferences {
             node.flush();
         } catch (BackingStoreException | IllegalStateException e) {
             System.err.println("Nie udało się zapamiętać technologii części desktopowej: " + e);
+        }
+    }
+
+    /** The web backend framework chosen last time, or {@link BackendFramework#defaultFramework()} (FR-025). */
+    public BackendFramework backendFramework() {
+        String stored;
+        try {
+            stored = node.get(BACKEND_FRAMEWORK_KEY, null);
+        } catch (IllegalStateException e) { // node removed
+            return BackendFramework.defaultFramework();
+        }
+        for (BackendFramework framework : BackendFramework.values()) {
+            if (framework.name().equals(stored)) {
+                return framework;
+            }
+        }
+        return BackendFramework.defaultFramework();
+    }
+
+    public void setBackendFramework(BackendFramework framework) {
+        Objects.requireNonNull(framework, "framework");
+        try {
+            node.put(BACKEND_FRAMEWORK_KEY, framework.name());
+            node.flush();
+        } catch (BackingStoreException | IllegalStateException e) {
+            System.err.println("Nie udało się zapamiętać technologii części webowa backend: " + e);
         }
     }
 }

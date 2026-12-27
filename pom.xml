@@ -148,6 +148,23 @@
                         </configuration>
                     </execution>
                     <execution>
+                        <!-- Web backend Node.js template (FR-025): Express, Underscore.js, sqlite3 (N-API binary) -->
+                        <id>web-backend-template-npm</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>npm.cmd</executable>
+                            <workingDirectory>${templates.dir}/webowa-backend/node</workingDirectory>
+                            <arguments>
+                                <argument>ci</argument>
+                                <argument>--no-audit</argument>
+                                <argument>--no-fund</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>web-template-npm</id>
                         <phase>process-resources</phase>
                         <goals>

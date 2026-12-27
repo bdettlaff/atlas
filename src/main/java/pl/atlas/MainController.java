@@ -31,6 +31,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import pl.atlas.preparation.BackendFramework;
 import pl.atlas.preparation.DesktopToolkit;
 import pl.atlas.preparation.Exam;
 import pl.atlas.preparation.Inf04Part;
@@ -61,6 +62,7 @@ public class MainController {
     private final Map<Exam, RadioButton> examRadios = new EnumMap<>(Exam.class);
     private final Map<Inf04Part, CheckBox> partChecks = new EnumMap<>(Inf04Part.class);
     private final Map<DesktopToolkit, RadioButton> toolkitRadios = new EnumMap<>(DesktopToolkit.class);
+    private final Map<BackendFramework, RadioButton> backendRadios = new EnumMap<>(BackendFramework.class);
     private final List<Label> statusLabels = new ArrayList<>();
     private final List<Label> reasonLabels = new ArrayList<>();
     private final BitSet finishedSteps = new BitSet();
@@ -85,6 +87,8 @@ public class MainController {
     @FXML
     private CheckBox webCheck;
     @FXML
+    private CheckBox webBackendCheck;
+    @FXML
     private ToggleGroup toolkitGroup;
     @FXML
     private HBox toolkitBox;
@@ -92,6 +96,14 @@ public class MainController {
     private RadioButton javafxRadio;
     @FXML
     private RadioButton swingRadio;
+    @FXML
+    private ToggleGroup backendGroup;
+    @FXML
+    private HBox backendBox;
+    @FXML
+    private RadioButton nodeRadio;
+    @FXML
+    private RadioButton djangoRadio;
     @FXML
     private Label stepsHeader;
     @FXML
@@ -126,6 +138,7 @@ public class MainController {
         partChecks.put(Inf04Part.DESKTOP, desktopCheck);
         partChecks.put(Inf04Part.MOBILE, mobileCheck);
         partChecks.put(Inf04Part.WEB, webCheck);
+        partChecks.put(Inf04Part.WEB_BACKEND, webBackendCheck);
 
         Set<Inf04Part> defaults = Inf04Part.defaults();
         partChecks.forEach((part, check) -> {
@@ -146,6 +159,18 @@ public class MainController {
         });
         // The choice matters only for the desktop part (FR-020)
         toolkitBox.disableProperty().bind(desktopCheck.selectedProperty().not());
+        backendRadios.put(BackendFramework.NODE, nodeRadio);
+        backendRadios.put(BackendFramework.DJANGO, djangoRadio);
+        backendRadios.forEach((framework, radio) -> radio.setText(framework.displayName()));
+        backendGroup.selectToggle(backendRadios.get(uiPreferences.backendFramework()));
+        backendGroup.selectedToggleProperty().addListener((obs, was, now) -> {
+            if (now != null) {
+                uiPreferences.setBackendFramework(selectedBackend());
+            }
+            refresh();
+        });
+        // The choice matters only for the web backend part (FR-025)
+        backendBox.disableProperty().bind(webBackendCheck.selectedProperty().not());
         examGroup.selectToggle(null);
         examGroup.selectedToggleProperty().addListener((obs, was, now) -> refresh());
         // Validated once when the screen opens and again before a run — not on every click (file I/O may block).
@@ -176,7 +201,7 @@ public class MainController {
             if (error.isPresent()) {
                 showMessage(error.get());
             } else {
-                currentPlan = PreparationPlanner.plan(exam.get(), parts, selectedToolkit());
+                currentPlan = PreparationPlanner.plan(exam.get(), parts, selectedToolkit(), selectedBackend());
                 renderSteps();
                 messageLabel.setText("");
                 setStepsHeaderShown(true);
@@ -255,9 +280,11 @@ public class MainController {
         if (exam == Exam.INF_04) {
             // EnumSet iterates in Inf04Part declaration order.
             String parts = selectedParts().stream()
-                    .map(part -> part == Inf04Part.DESKTOP
-                            ? part.displayName() + " (" + selectedToolkit().displayName() + ")"
-                            : part.displayName())
+                    .map(part -> switch (part) {
+                        case DESKTOP -> part.displayName() + " (" + selectedToolkit().displayName() + ")";
+                        case WEB_BACKEND -> part.displayName() + " (" + selectedBackend().displayName() + ")";
+                        default -> part.displayName();
+                    })
                     .collect(Collectors.joining(", "));
             text.append(" (części: ").append(parts).append(")");
         }
@@ -352,6 +379,7 @@ public class MainController {
         examRadios.values().forEach(radio -> radio.setDisable(disabled));
         partChecks.values().forEach(check -> check.setDisable(disabled));
         toolkitRadios.values().forEach(radio -> radio.setDisable(disabled));
+        backendRadios.values().forEach(radio -> radio.setDisable(disabled));
         prepareButton.setDisable(disabled);
         settingsButton.setDisable(disabled);
     }
@@ -385,6 +413,15 @@ public class MainController {
                 .map(Map.Entry::getKey)
                 .findFirst()
                 .orElse(DesktopToolkit.defaultToolkit());
+    }
+
+    private BackendFramework selectedBackend() {
+        Toggle selected = backendGroup.getSelectedToggle();
+        return backendRadios.entrySet().stream()
+                .filter(entry -> entry.getValue() == selected)
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElse(BackendFramework.defaultFramework());
     }
 
     private Set<Inf04Part> selectedParts() {

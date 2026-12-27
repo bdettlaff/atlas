@@ -10,6 +10,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import pl.atlas.preparation.BackendFramework;
 import pl.atlas.preparation.DesktopToolkit;
 
 class UiPreferencesTest {
@@ -55,5 +56,18 @@ class UiPreferencesTest {
 
         prefs.setDesktopToolkit(DesktopToolkit.SWING);
         assertEquals(DesktopToolkit.JAVAFX, prefs.desktopToolkit());
+    }
+
+    @Test
+    void backendChoiceRoundTripsIndependentlyOfTheToolkit() {
+        assertEquals(BackendFramework.NODE, new UiPreferences(node).backendFramework());
+
+        new UiPreferences(node).setBackendFramework(BackendFramework.DJANGO);
+        new UiPreferences(node).setDesktopToolkit(DesktopToolkit.SWING);
+
+        assertEquals(BackendFramework.DJANGO, new UiPreferences(node).backendFramework());
+        assertEquals(DesktopToolkit.SWING, new UiPreferences(node).desktopToolkit());
+        node.put("web.backend", "RAILS");
+        assertEquals(BackendFramework.NODE, new UiPreferences(node).backendFramework());
     }
 }

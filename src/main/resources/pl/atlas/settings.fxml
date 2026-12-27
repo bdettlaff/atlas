@@ -47,8 +47,10 @@
             <TextField fx:id="desktopNameField" GridPane.rowIndex="1" GridPane.columnIndex="1" />
             <Label text="Część mobilna" GridPane.rowIndex="2" GridPane.columnIndex="0" />
             <TextField fx:id="mobileNameField" GridPane.rowIndex="2" GridPane.columnIndex="1" />
-            <Label text="Część webowa" GridPane.rowIndex="3" GridPane.columnIndex="0" />
+            <Label text="Część webowa frontend" GridPane.rowIndex="3" GridPane.columnIndex="0" />
             <TextField fx:id="webNameField" GridPane.rowIndex="3" GridPane.columnIndex="1" />
+            <Label text="Część webowa backend" GridPane.rowIndex="4" GridPane.columnIndex="0" />
+            <TextField fx:id="webBackendNameField" GridPane.rowIndex="4" GridPane.columnIndex="1" />
          </children>
       </GridPane>
       <HBox alignment="CENTER_LEFT" spacing="12.0">

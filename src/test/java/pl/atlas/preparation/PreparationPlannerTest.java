@@ -102,7 +102,7 @@ class PreparationPlannerTest {
     @Test
     void idsFollowStableFormat() {
         for (PreparationStep step : PreparationPlanner.plan(Exam.INF_04, EnumSet.allOf(Inf04Part.class))) {
-            assertTrue(step.id().matches("^[a-z-]+(:[a-z]+)?$"), step.id());
+            assertTrue(step.id().matches("^[a-z-]+(:[a-z_]+)?$"), step.id());
         }
     }
 
@@ -125,7 +125,8 @@ class PreparationPlannerTest {
         assertEquals(Optional.of(part), create.part());
         assertEquals("project-create:" + key, create.id());
         assertEquals("Utwórz projekt — część " + part.displayName()
-                + (part == Inf04Part.DESKTOP ? " (JavaFX)" : ""), create.label());
+                + (part == Inf04Part.DESKTOP ? " (JavaFX)" : part == Inf04Part.WEB_BACKEND ? " (Node.js)" : ""),
+                create.label());
     }
 
     @ParameterizedTest
@@ -211,6 +212,38 @@ class PreparationPlannerTest {
         assertEquals("konsolowa", Inf04Part.CONSOLE.displayName());
         assertEquals("desktopowa", Inf04Part.DESKTOP.displayName());
         assertEquals("mobilna", Inf04Part.MOBILE.displayName());
-        assertEquals("webowa", Inf04Part.WEB.displayName());
+        assertEquals("webowa frontend", Inf04Part.WEB.displayName());
+        assertEquals("webowa backend", Inf04Part.WEB_BACKEND.displayName());
+        assertEquals("webowa", Inf04Part.WEB.templateFolder());
+        assertEquals("webowa-backend", Inf04Part.WEB_BACKEND.templateFolder());
+    }
+
+    @Test
+    void backendFrameworkIsOnTheBackendCreateStepOnly() {
+        List<PreparationStep> steps = PreparationPlanner.plan(Exam.INF_04,
+                EnumSet.of(Inf04Part.WEB, Inf04Part.WEB_BACKEND), DesktopToolkit.SWING, BackendFramework.DJANGO);
+
+        assertEquals(List.of("project-delete:web", "project-create:web", "project-delete:web_backend",
+                "project-create:web_backend"), steps.stream().skip(3).map(PreparationStep::id).toList());
+        PreparationStep create = steps.get(6);
+        assertEquals(Optional.of(BackendFramework.DJANGO), create.backend());
+        assertEquals("Utwórz projekt — część webowa backend (Django)", create.label());
+        assertTrue(steps.stream().limit(6).allMatch(step -> step.backend().isEmpty()));
+        assertEquals("Utwórz projekt — część webowa frontend", steps.get(4).label());
+    }
+
+    @Test
+    void backendFrameworkInvariant() {
+        assertThrows(IllegalArgumentException.class, () -> new PreparationStep(StepKind.PROJECT_CREATE,
+                Optional.of(Inf04Part.WEB_BACKEND), "x"));
+        assertThrows(IllegalArgumentException.class, () -> new PreparationStep(StepKind.PROJECT_CREATE,
+                Optional.of(Inf04Part.WEB), Optional.empty(), Optional.of(BackendFramework.NODE), "x"));
+        assertThrows(IllegalArgumentException.class, () -> new PreparationStep(StepKind.PROJECT_DELETE,
+                Optional.of(Inf04Part.WEB_BACKEND), Optional.empty(), Optional.of(BackendFramework.NODE), "x"));
+        assertThrows(NullPointerException.class, () -> PreparationPlanner.plan(Exam.INF_04,
+                Set.of(Inf04Part.WEB_BACKEND), DesktopToolkit.JAVAFX, null));
+        assertEquals(BackendFramework.NODE, BackendFramework.defaultFramework());
+        assertEquals("Node.js", BackendFramework.NODE.displayName());
+        assertEquals("django", BackendFramework.DJANGO.folder());
     }
 }

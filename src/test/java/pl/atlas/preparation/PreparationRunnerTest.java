@@ -140,7 +140,7 @@ class PreparationRunnerTest {
             assertEquals(StepStatus.ERROR, r.status());
             assertEquals(Optional.of("Krok jeszcze niezaimplementowany"), r.reason());
         });
-        assertEquals("Zakończono: 0 OK, 12 błędów", PreparationRunner.summary(results));
+        assertEquals("Zakończono: 0 OK, 14 błędów", PreparationRunner.summary(results));
     }
 
     @Test

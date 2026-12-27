@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import pl.atlas.preparation.BackendFramework;
 import pl.atlas.preparation.DesktopToolkit;
 import pl.atlas.preparation.Inf04Part;
 import pl.atlas.preparation.PreparationStep;
@@ -412,7 +415,7 @@ class ProjectCreateStepTest {
 
         Exception e = assertThrows(Exception.class, () -> run(Inf04Part.WEB));
 
-        assertEquals("Szablon części webowa jest pusty (" + webTemplate.getParent() + ")", e.getMessage());
+        assertEquals("Szablon części webowa frontend jest pusty (" + webTemplate.getParent() + ")", e.getMessage());
         assertEquals(Set.of(), listing(working));
     }
 
@@ -512,5 +515,144 @@ class ProjectCreateStepTest {
     void stepWithoutPartIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> step.run(PreparationStep.SCREENSHOTS_CLEAN,
                 new StationPaths(xampp, screenshots, templates, working)));
+    }
+
+    /** Records the commands; answers them from {@code results} in order (null entry: the program cannot start). */
+    private static final class FakeRunner implements CommandRunner {
+        final List<List<String>> commands = new ArrayList<>();
+        final List<CommandResult> results;
+
+        FakeRunner(CommandResult... results) {
+            this.results = new ArrayList<>(java.util.Arrays.asList(results));
+        }
+
+        @Override
+        public CommandResult run(List<String> command, String stdin, java.time.Duration timeout) throws IOException {
+            commands.add(command);
+            CommandResult result = results.remove(0);
+            if (result == null) {
+                throw new IOException("Cannot run program \"" + command.get(0) + "\"");
+            }
+            return result;
+        }
+    }
+
+    private static final CommandResult OK = new CommandResult(0, "", "");
+
+    private Path backendTemplate(BackendFramework framework) throws IOException {
+        Path dir = templates.resolve("webowa-backend").resolve(framework.folder());
+        write(dir.resolve(framework == BackendFramework.NODE ? "index.js" : "manage.py"), "x");
+        return dir;
+    }
+
+    private Path wheels() throws IOException {
+        Path dir = templates.resolve("python-offline").resolve("wheels");
+        write(dir.resolve("django-5.2.20-py3-none-any.whl"), "zip");
+        return dir;
+    }
+
+    private void runBackend(BackendFramework framework, CommandRunner runner) throws Exception {
+        new ProjectCreateStep(fresh -> { }, runner).run(
+                PreparationStep.projectCreate(Inf04Part.WEB_BACKEND, DesktopToolkit.JAVAFX, framework),
+                new StationPaths(xampp, screenshots, templates, working, ProjectNames.defaults()));
+    }
+
+    @Test
+    void nodeBackendIsCopiedWithoutRunningAnything() throws Exception {
+        template = backendTemplate(BackendFramework.NODE);
+        write(template.resolve("node_modules").resolve("express").resolve("package.json"), "{}");
+        FakeRunner runner = new FakeRunner();
+
+        runBackend(BackendFramework.NODE, runner);
+
+        assertExactCopyOfTemplate(working.resolve("backend"));
+        assertEquals(List.of(), runner.commands);
+    }
+
+    @Test
+    void djangoBackendGetsVenvWithDjangoFromBundledWheels() throws Exception {
+        template = backendTemplate(BackendFramework.DJANGO);
+        Path wheels = wheels();
+        FakeRunner runner = new FakeRunner(OK, OK);
+
+        runBackend(BackendFramework.DJANGO, runner);
+
+        Path project = working.toRealPath().resolve("backend");
+        assertExactCopyOfTemplate(project);
+        assertEquals(List.of(
+                List.of("py", "-3", "-m", "venv", project.resolve(".venv").toString()),
+                List.of(project.resolve(".venv").resolve("Scripts").resolve("python.exe").toString(), "-m", "pip",
+                        "install", "--no-index", "--find-links", wheels.toString(), "--disable-pip-version-check",
+                        "--no-cache-dir", "django")), runner.commands);
+    }
+
+    @Test
+    void djangoFallsBackToPythonWhenTheLauncherIsMissing() throws Exception {
+        template = backendTemplate(BackendFramework.DJANGO);
+        wheels();
+        FakeRunner runner = new FakeRunner(null, OK, OK);
+
+        runBackend(BackendFramework.DJANGO, runner);
+
+        assertEquals("python", runner.commands.get(1).get(0));
+        assertEquals(3, runner.commands.size());
+    }
+
+    @Test
+    void djangoWithoutPythonFailsAndKeepsTheProject() throws Exception {
+        template = backendTemplate(BackendFramework.DJANGO);
+        wheels();
+
+        IOException e = assertThrows(IOException.class,
+                () -> runBackend(BackendFramework.DJANGO, new FakeRunner(null, null)));
+
+        assertTrue(e.getMessage().startsWith("Nie znaleziono Pythona"), e.getMessage());
+        assertTrue(Files.isRegularFile(working.resolve("backend").resolve("manage.py")));
+    }
+
+    @Test
+    void djangoWithoutWheelsFailsBeforeRunningAnything() throws Exception {
+        template = backendTemplate(BackendFramework.DJANGO);
+        FakeRunner runner = new FakeRunner();
+
+        IOException e = assertThrows(IOException.class, () -> runBackend(BackendFramework.DJANGO, runner));
+
+        assertTrue(e.getMessage().startsWith("Brak paczek Django"), e.getMessage());
+        assertEquals(List.of(), runner.commands);
+    }
+
+    @Test
+    void failedPipNamesTheReasonAndThePythonVersion() throws Exception {
+        template = backendTemplate(BackendFramework.DJANGO);
+        wheels();
+        FakeRunner runner = new FakeRunner(OK, new CommandResult(1, "",
+                "Looking in links\nERROR: No matching distribution found for django\n"));
+
+        IOException e = assertThrows(IOException.class, () -> runBackend(BackendFramework.DJANGO, runner));
+
+        assertEquals("Nie udało się zainstalować Django w .venv (ERROR: No matching distribution found for django)"
+                + " (Django 5.2 wymaga Pythona 3.10 lub nowszego)", e.getMessage());
+    }
+
+    @Test
+    void failedVenvStopsBeforePip() throws Exception {
+        template = backendTemplate(BackendFramework.DJANGO);
+        wheels();
+        FakeRunner runner = new FakeRunner(new CommandResult(9009, "Python was not found", ""));
+
+        IOException e = assertThrows(IOException.class, () -> runBackend(BackendFramework.DJANGO, runner));
+
+        assertEquals("Nie udało się utworzyć środowiska .venv (Python was not found)", e.getMessage());
+        assertEquals(1, runner.commands.size());
+    }
+
+    @Test
+    void emptyBackendTemplateNamesTheFramework() throws Exception {
+        Files.createDirectories(templates.resolve("webowa-backend").resolve("django"));
+
+        IOException e = assertThrows(IOException.class,
+                () -> runBackend(BackendFramework.DJANGO, new FakeRunner()));
+
+        assertTrue(e.getMessage().startsWith("Szablon części webowa backend (Django) jest pusty"), e.getMessage());
     }
 }

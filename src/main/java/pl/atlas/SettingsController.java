@@ -50,6 +50,8 @@ public class SettingsController {
     @FXML
     private TextField webNameField;
     @FXML
+    private TextField webBackendNameField;
+    @FXML
     private Label savedLabel;
     @FXML
     private Label errorLabel;
@@ -181,6 +183,7 @@ public class SettingsController {
         fields.put(Inf04Part.DESKTOP, desktopNameField);
         fields.put(Inf04Part.MOBILE, mobileNameField);
         fields.put(Inf04Part.WEB, webNameField);
+        fields.put(Inf04Part.WEB_BACKEND, webBackendNameField);
         return fields;
     }
 

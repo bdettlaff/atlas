@@ -83,7 +83,10 @@ public class SettingsStore {
         }
     }
 
-    /** {@code project.console}, {@code project.desktop}, {@code project.mobile}, {@code project.web}. */
+    /**
+     * {@code project.console}, {@code project.desktop}, {@code project.mobile}, {@code project.web},
+     * {@code project.web_backend}.
+     */
     static String projectKey(Inf04Part part) {
         return "project." + part.name().toLowerCase(Locale.ROOT);
     }

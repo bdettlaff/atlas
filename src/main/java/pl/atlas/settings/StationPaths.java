@@ -12,7 +12,7 @@ public record StationPaths(Path xampp, Path screenshots, Path templates, Path wo
 
     /** Subfolders the templates folder must contain. */
     public static final List<String> TEMPLATE_SUBFOLDERS =
-            List.of("konsolowa", "desktopowa", "mobilna", "webowa", "bootstrap");
+            List.of("konsolowa", "desktopowa", "mobilna", "webowa", "webowa-backend", "bootstrap");
 
     public StationPaths {
         Objects.requireNonNull(xampp, "xampp");
