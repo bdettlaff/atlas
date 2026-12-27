@@ -116,8 +116,8 @@ The console and desktop (JavaFX, Swing) templates ship inside Atlas. On every st
 
 #### Manual
 
-- [ ] 1.3 Fresh templates folder appears on start; console + desktop (Swing, JavaFX) prepare and run
-- [ ] 1.4 A template with a teacher's file is unchanged after restart
+- [x] 1.3 Fresh templates folder appears on start; console + desktop (Swing, JavaFX) prepare and run — 822aad4
+- [x] 1.4 A template with a teacher's file is unchanged after restart — 822aad4
 
 ### Phase 2: PRD
 

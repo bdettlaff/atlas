@@ -70,4 +70,4 @@ The JavaFX/Swing choice on the main screen (FR-020) survives restarts: Atlas sel
 
 #### Manual
 
-- [ ] 1.2 Swing and JavaFX choices survive a restart
+- [x] 1.2 Swing and JavaFX choices survive a restart — 6d2cc38
