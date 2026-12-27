@@ -16,6 +16,9 @@
         <!-- Local Bootstrap shipped as the "bootstrap" template (FR-015, FR-023) -->
         <bootstrap.version>5.3.9</bootstrap.version>
         <templates.dir>${project.build.outputDirectory}/atlas-templates</templates.dir>
+        <!-- Gradle distribution of the offline Android bundle (FR-009), kept in git as parts under 100 MB -->
+        <gradle.dist>gradle-8.13-bin.zip</gradle.dist>
+        <gradle.dist.sha256>20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78</gradle.dist.sha256>
     </properties>
 
     <dependencyManagement>
@@ -163,7 +166,8 @@
                 </configuration>
                 <executions>
                     <execution>
-                        <!-- Offline Android bundle (FR-009) made once by tools/prepare_android_offline.py -->
+                        <!-- Offline Android bundle (FR-009), tracked in offline/android; the Gradle parts are
+                             joined by antrun (android-offline-gradle) -->
                         <id>android-offline-template</id>
                         <phase>process-resources</phase>
                         <goals>
@@ -174,6 +178,9 @@
                             <resources>
                                 <resource>
                                     <directory>${project.basedir}/offline/android</directory>
+                                    <excludes>
+                                        <exclude>${gradle.dist}.0*</exclude>
+                                    </excludes>
                                 </resource>
                             </resources>
                         </configuration>
@@ -202,18 +209,26 @@
                 <version>3.1.0</version>
                 <executions>
                     <execution>
-                        <id>android-offline-check</id>
-                        <phase>generate-resources</phase>
+                        <!-- Joins the Gradle distribution parts and checks the result, so a broken checkout never
+                             ships an Android template that cannot build -->
+                        <id>android-offline-gradle</id>
+                        <phase>process-resources</phase>
                         <goals>
                             <goal>run</goal>
                         </goals>
                         <configuration>
                             <target>
-                                <fail message="Brak paczki offline Androida (offline/android). Uruchom raz: py tools\prepare_android_offline.py">
+                                <mkdir dir="${templates.dir}/android-offline"/>
+                                <concat destfile="${templates.dir}/android-offline/${gradle.dist}" binary="yes">
+                                    <sort>
+                                        <fileset dir="${project.basedir}/offline/android" includes="${gradle.dist}.0*"/>
+                                    </sort>
+                                </concat>
+                                <checksum file="${templates.dir}/android-offline/${gradle.dist}" algorithm="SHA-256"
+                                          property="${gradle.dist.sha256}" verifyproperty="gradle.dist.ok"/>
+                                <fail message="Uszkodzona paczka offline Androida: ${gradle.dist} z części offline/android/${gradle.dist}.0* ma inną sumę SHA-256 niż gradle.dist.sha256">
                                     <condition>
-                                        <not>
-                                            <available file="${project.basedir}/offline/android/gradle-8.13-bin.zip"/>
-                                        </not>
+                                        <isfalse value="${gradle.dist.ok}"/>
                                     </condition>
                                 </fail>
                             </target>

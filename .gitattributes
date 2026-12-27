@@ -1,2 +1,4 @@
 # Gradle wrapper script of the bundled Android template must keep LF line endings (FR-009)
 src/main/resources/atlas-templates/mobilna/gradlew text eol=lf
+# Offline Android bundle (FR-009): jars, poms and Gradle module metadata stay byte-exact
+offline/** -text

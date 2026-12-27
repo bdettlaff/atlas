@@ -1,13 +1,16 @@
 """Prepare the offline Android bundle shipped with Atlas (FR-009).
 
 Exam stations never have internet, so the bundled Android template must build with an empty Gradle home. This script
-runs once on a machine WITH internet, Android SDK and Android Studio, and writes ``offline/android``:
+runs on a machine WITH internet, Android SDK and Android Studio, and writes ``offline/android`` (tracked in git, so
+nobody needs to run it to build Atlas):
 
 * ``repo/`` - a local Maven repository with every artifact the template needs (built from an isolated Gradle cache),
-* ``gradle-<version>-bin.zip`` - the Gradle distribution, checked against its published sha256.
+* ``gradle-<version>-bin.zip.001``, ``.002`` - the Gradle distribution, checked against its published sha256 and
+  split into parts under GitHub's 100 MB file limit.
 
-Maven then packs ``offline/android`` into Atlas as the ``android-offline`` template. Re-run it after changing the
-template's dependencies.
+Maven joins the parts, checks the sha256 (``gradle.dist.sha256`` in ``pom.xml``) and packs ``offline/android`` into
+Atlas as the ``android-offline`` template. Run it only after changing the template's dependencies or Gradle version,
+then update ``gradle.dist.sha256`` and commit ``offline/android``.
 
 Usage:  py tools\\prepare_android_offline.py [--sdk C:\\AndroidStudio] [--jbr "C:\\Program Files\\Android\\Android Studio\\jbr"]
 """
@@ -27,6 +30,7 @@ from pathlib import Path
 GRADLE_VERSION = "8.13"
 GRADLE_URL = f"https://services.gradle.org/distributions/gradle-{GRADLE_VERSION}-bin.zip"
 TASKS = ["assembleDebug", "assembleDebugAndroidTest", "testDebugUnitTest"]
+PART_SIZE = 70_000_000  # GitHub rejects files over 100 MB
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "src" / "main" / "resources" / "atlas-templates" / "mobilna"
@@ -91,6 +95,15 @@ def convert_cache(gradle_home: Path, repo: Path) -> int:
     return count
 
 
+def split(source: Path, out_dir: Path) -> int:
+    data = source.read_bytes()
+    parts = 0
+    for start in range(0, len(data), PART_SIZE):
+        parts += 1
+        (out_dir / f"{source.name}.{parts:03d}").write_bytes(data[start:start + PART_SIZE])
+    return parts
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--sdk", type=Path, default=Path(r"C:\AndroidStudio"))
@@ -113,8 +126,9 @@ def main() -> None:
             shutil.rmtree(OUTPUT)
         OUTPUT.mkdir(parents=True)
         count = convert_cache(work / "gh", OUTPUT / "repo")
-        shutil.copyfile(gradle_zip, OUTPUT / gradle_zip.name)
-        print(f"Gotowe: {OUTPUT} ({count} plików w repo + {gradle_zip.name})")
+        parts = split(gradle_zip, OUTPUT)
+        sha = hashlib.sha256(gradle_zip.read_bytes()).hexdigest()
+        print(f"Gotowe: {OUTPUT} ({count} plików w repo + {parts} części {gradle_zip.name}, sha256 {sha})")
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

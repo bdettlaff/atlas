@@ -10,7 +10,7 @@ mvn javafx:run
 
 Budowanie wymaga Node.js i npm w PATH (pierwszy build z dostępem do internetu lub z cache npm): Maven pobiera Bootstrapa i instaluje `node_modules` wbudowanego szablonu webowego. Uruchamiaj i testuj przez Maven (`javafx:run`, `test`) — zwykły build IntelliJ nie tworzy wbudowanych szablonów.
 
-Paczkę offline dla Androida (lokalne repozytorium Maven + dystrybucja Gradle, ok. 260 MB) przygotowuje się raz, na komputerze z internetem, Android SDK i Android Studio: `py tools\prepare_android_offline.py` (zapisuje `offline\android`, poza gitem). Bez niej build Atlasa się zatrzyma. Uruchom skrypt ponownie po zmianie zależności szablonu `mobilna`.
+Paczka offline dla Androida (lokalne repozytorium Maven + dystrybucja Gradle, ok. 260 MB) jest w repozytorium, w `offline\android` (dystrybucja Gradle w dwóch częściach poniżej 100 MB; build je skleja i sprawdza SHA-256). Nic nie trzeba przygotowywać. Tylko po zmianie zależności szablonu `mobilna` odśwież ją na komputerze z internetem i Android SDK: `py tools\prepare_android_offline.py`, potem wpisz nową sumę do `gradle.dist.sha256` w `pom.xml` i zatwierdź `offline\android`.
 
 Przy starcie Atlas instaluje wbudowane szablony (konsolowa, desktopowa\javafx, desktopowa\swing, android-offline, mobilna, webowa, bootstrap) do folderu szablonów tam, gdzie ich brakuje lub są puste; szablonów z jakimkolwiek plikiem nie zmienia.
 

@@ -37,5 +37,5 @@ build/
 
 ### Mac OS ###
 .DS_Store
-### Atlas offline bundles (tools/prepare_android_offline.py) ###
-offline/
+### Atlas offline Android bundle (FR-009) is tracked: Maven groups like com/android/tools/build ###
+!offline/**/build/
