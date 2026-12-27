@@ -85,4 +85,4 @@ Extend FR-022: Atlas also ships the `webowa` template (Vite + React 19 with `nod
 
 #### Manual
 
-- [ ] 1.3 All five templates appear on a fresh start; web and bootstrap prepare OK
+- [x] 1.3 All five templates appear on a fresh start; web and bootstrap prepare OK — 0f52310
