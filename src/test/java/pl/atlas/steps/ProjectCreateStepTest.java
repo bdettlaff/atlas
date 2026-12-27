@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -18,8 +19,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import pl.atlas.preparation.DesktopToolkit;
 import pl.atlas.preparation.Inf04Part;
 import pl.atlas.preparation.PreparationStep;
+import pl.atlas.preparation.StepKind;
 import pl.atlas.settings.ProjectNames;
 import pl.atlas.settings.StationPaths;
 
@@ -60,6 +63,11 @@ class ProjectCreateStepTest {
 
     private void run(Inf04Part part) throws Exception {
         run(part, working, ProjectNames.defaults());
+    }
+
+    private void run(Inf04Part part, DesktopToolkit toolkit) throws Exception {
+        step.run(PreparationStep.projectCreate(part, toolkit),
+                new StationPaths(xampp, screenshots, templates, working, ProjectNames.defaults()));
     }
 
     private void run(Inf04Part part, Path workingPath, ProjectNames names) throws Exception {
@@ -258,15 +266,16 @@ class ProjectCreateStepTest {
     }
 
     @Test
-    void desktopProjectIsExactCopyOfItsTemplate() throws Exception {
-        Path desktopTemplate = templates.resolve("desktopowa");
+    void desktopProjectIsExactCopyOfItsJavafxTemplate() throws Exception {
+        Path desktopTemplate = templates.resolve("desktopowa").resolve("javafx");
         write(desktopTemplate.resolve("src").resolve("Main.java"), "public class Main extends Application {}");
         write(desktopTemplate.resolve(".idea").resolve("libraries").resolve("javafx.xml"), "<component/>");
         Files.createDirectories(desktopTemplate.resolve("lib"));
         Files.write(desktopTemplate.resolve("lib").resolve("javafx-base-21.0.13-win.jar"),
                 new byte[] {'P', 'K', 3, 4, 0, (byte) 0xFF});
+        write(templates.resolve("desktopowa").resolve("swing").resolve("src").resolve("Main.java"), "swing");
 
-        run(Inf04Part.DESKTOP);
+        run(Inf04Part.DESKTOP, DesktopToolkit.JAVAFX);
 
         Path project = working.resolve("desktop");
         assertEquals(listing(desktopTemplate), listing(project));
@@ -277,8 +286,23 @@ class ProjectCreateStepTest {
     }
 
     @Test
+    void desktopProjectIsExactCopyOfItsSwingTemplate() throws Exception {
+        Path swingTemplate = templates.resolve("desktopowa").resolve("swing");
+        write(swingTemplate.resolve("src").resolve("Main.java"), "public class Main extends JFrame {}");
+        write(swingTemplate.resolve("desktop.iml"), "<module/>");
+        write(templates.resolve("desktopowa").resolve("javafx").resolve("lib").resolve("javafx-base.jar"), "fx");
+
+        run(Inf04Part.DESKTOP, DesktopToolkit.SWING);
+
+        Path project = working.resolve("desktop");
+        assertEquals(Set.of("src", "src/Main.java", "desktop.iml"), listing(project));
+        assertEquals("public class Main extends JFrame {}", Files.readString(project.resolve("src").resolve("Main.java")));
+        assertNoFreshSibling("desktop");
+    }
+
+    @Test
     void desktopProjectUsesCustomName() throws Exception {
-        write(templates.resolve("desktopowa").resolve("src").resolve("Main.java"), "x");
+        write(templates.resolve("desktopowa").resolve("javafx").resolve("src").resolve("Main.java"), "x");
 
         run(Inf04Part.DESKTOP, working, ProjectNames.defaults().with(Inf04Part.DESKTOP, "okienka"));
 
@@ -286,13 +310,31 @@ class ProjectCreateStepTest {
     }
 
     @Test
+    void missingToolkitTemplateIsError() throws Exception {
+        write(templates.resolve("desktopowa").resolve("javafx").resolve("src").resolve("Main.java"), "x");
+        Path swingTemplate = templates.resolve("desktopowa").resolve("swing");
+
+        Exception e = assertThrows(Exception.class, () -> run(Inf04Part.DESKTOP, DesktopToolkit.SWING));
+
+        assertEquals("Szablon części desktopowa (Swing) nie istnieje (" + swingTemplate + ")", e.getMessage());
+        assertEquals(Set.of(), listing(working));
+    }
+
+    @Test
     void emptyDesktopTemplateIsError() throws Exception {
-        Path desktopTemplate = Files.createDirectories(templates.resolve("desktopowa").resolve("lib"));
+        Path desktopTemplate = Files.createDirectories(templates.resolve("desktopowa").resolve("javafx").resolve("lib"));
 
         Exception e = assertThrows(Exception.class, () -> run(Inf04Part.DESKTOP));
 
-        assertEquals("Szablon części desktopowa jest pusty (" + desktopTemplate.getParent() + ")", e.getMessage());
+        assertEquals("Szablon części desktopowa (JavaFX) jest pusty (" + desktopTemplate.getParent() + ")",
+                e.getMessage());
         assertEquals(Set.of(), listing(working));
+    }
+
+    @Test
+    void desktopStepWithoutToolkitIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new PreparationStep(StepKind.PROJECT_CREATE,
+                Optional.of(Inf04Part.DESKTOP), "Utwórz projekt — część desktopowa"));
     }
 
     @Test

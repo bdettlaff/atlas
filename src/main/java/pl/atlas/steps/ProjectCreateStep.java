@@ -7,6 +7,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Objects;
 
+import pl.atlas.preparation.DesktopToolkit;
 import pl.atlas.preparation.Inf04Part;
 import pl.atlas.preparation.PreparationStep;
 import pl.atlas.preparation.StepHandler;
@@ -16,9 +17,10 @@ import pl.atlas.settings.StationPaths;
 /**
  * Creates the project folder {@code <working>\<name>} of the step's INF.04 part (FR-017), with the name taken from
  * the validated snapshot (FR-013). The console (FR-017) and desktop (FR-008) parts are generated so far:
- * {@code <templates>\konsolowa} or {@code <templates>\desktopowa} is copied unchanged (the desktop template bundles
- * JavaFX in its {@code lib} folder, so no internet or build cache is needed); the mobile and web parts end with an
- * error saying they are not implemented yet.
+ * {@code <templates>\konsolowa}, or for the desktop part the subfolder of {@code <templates>\desktopowa} named by the
+ * step's toolkit ({@code javafx} or {@code swing}, FR-020), is copied unchanged (the JavaFX template bundles JavaFX in
+ * its {@code lib} folder, so no internet or build cache is needed); the mobile and web parts end with an error saying
+ * they are not implemented yet.
  * <p>
  * Every safety check runs before anything is written: the name is re-checked against
  * {@link ProjectNames#isValidName} (and must not be {@code bootstrap}); the template's real path must neither lie in
@@ -71,16 +73,25 @@ public final class ProjectCreateStep implements StepHandler {
                 "Krok " + step.kind() + " wymaga części"));
         switch (part) {
             // Console (FR-017) and desktop (FR-008) templates are self-contained projects copied unchanged
-            case CONSOLE, DESKTOP -> copyTemplate(part, paths);
+            case CONSOLE -> copyTemplate(part, paths.templates().resolve(part.displayName()), part.displayName(),
+                    paths);
+            case DESKTOP -> {
+                // The desktop template has one subfolder per toolkit (FR-020)
+                DesktopToolkit toolkit = step.toolkit().orElseThrow(() -> new IllegalArgumentException(
+                        "Krok " + step.kind() + " wymaga technologii"));
+                copyTemplate(part, paths.templates().resolve(part.displayName()).resolve(toolkit.folder()),
+                        part.displayName() + " (" + toolkit.displayName() + ")", paths);
+            }
             case MOBILE, WEB -> throw new IOException(
                     "Tworzenie projektu dla części " + part.displayName() + " nie jest jeszcze zaimplementowane");
         }
     }
 
-    /** Creates {@code <working>\<name>} as an exact copy of {@code <templates>\<part>}. */
-    private void copyTemplate(Inf04Part part, StationPaths paths) throws IOException {
-        String label = part.displayName();
-        Path template = paths.templates().resolve(label);
+    /**
+     * Creates {@code <working>\<name>} as an exact copy of {@code template}; {@code label} names the template in
+     * messages (e.g. {@code desktopowa (Swing)}).
+     */
+    private void copyTemplate(Inf04Part part, Path template, String label, StationPaths paths) throws IOException {
         if (!Files.isDirectory(template)) {
             throw new IOException("Szablon części " + label + " nie istnieje (" + template + ")");
         }

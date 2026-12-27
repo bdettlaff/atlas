@@ -34,6 +34,16 @@ public final class PreparationPlanner {
      * @throws IllegalArgumentException when {@link #validate} reports an error
      */
     public static List<PreparationStep> plan(Exam exam, Set<Inf04Part> parts) {
+        return plan(exam, parts, DesktopToolkit.defaultToolkit());
+    }
+
+    /**
+     * As {@link #plan(Exam, Set)}, with {@code toolkit} chosen for the desktop project (FR-020).
+     *
+     * @throws IllegalArgumentException when {@link #validate} reports an error
+     */
+    public static List<PreparationStep> plan(Exam exam, Set<Inf04Part> parts, DesktopToolkit toolkit) {
+        Objects.requireNonNull(toolkit, "toolkit");
         validate(exam, parts).ifPresent(message -> {
             throw new IllegalArgumentException(message);
         });
@@ -49,7 +59,7 @@ public final class PreparationPlanner {
             for (Inf04Part part : Inf04Part.values()) {
                 if (parts.contains(part)) {
                     steps.add(PreparationStep.projectDelete(part));
-                    steps.add(PreparationStep.projectCreate(part));
+                    steps.add(PreparationStep.projectCreate(part, toolkit));
                 }
             }
         }

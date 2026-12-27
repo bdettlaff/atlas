@@ -124,7 +124,55 @@ class PreparationPlannerTest {
         assertEquals(StepKind.PROJECT_CREATE, create.kind());
         assertEquals(Optional.of(part), create.part());
         assertEquals("project-create:" + key, create.id());
-        assertEquals("Utwórz projekt — część " + part.displayName(), create.label());
+        assertEquals("Utwórz projekt — część " + part.displayName()
+                + (part == Inf04Part.DESKTOP ? " (JavaFX)" : ""), create.label());
+    }
+
+    @ParameterizedTest
+    @EnumSource(DesktopToolkit.class)
+    void desktopCreateStepCarriesChosenToolkit(DesktopToolkit toolkit) {
+        List<PreparationStep> steps = PreparationPlanner.plan(Exam.INF_04, EnumSet.allOf(Inf04Part.class), toolkit);
+
+        for (PreparationStep step : steps) {
+            boolean desktopCreate = step.kind() == StepKind.PROJECT_CREATE
+                    && step.part().equals(Optional.of(Inf04Part.DESKTOP));
+            assertEquals(desktopCreate ? Optional.of(toolkit) : Optional.empty(), step.toolkit(), step.id());
+            if (desktopCreate) {
+                assertEquals("project-create:desktop", step.id());
+                assertEquals("Utwórz projekt — część desktopowa (" + toolkit.displayName() + ")", step.label());
+            }
+        }
+    }
+
+    @Test
+    void defaultToolkitIsJavafx() {
+        assertEquals(DesktopToolkit.JAVAFX, DesktopToolkit.defaultToolkit());
+        assertEquals(PreparationPlanner.plan(Exam.INF_04, Set.of(Inf04Part.DESKTOP), DesktopToolkit.JAVAFX),
+                PreparationPlanner.plan(Exam.INF_04, Set.of(Inf04Part.DESKTOP)));
+        assertEquals("JavaFX", DesktopToolkit.JAVAFX.displayName());
+        assertEquals("Swing", DesktopToolkit.SWING.displayName());
+        assertEquals("javafx", DesktopToolkit.JAVAFX.folder());
+        assertEquals("swing", DesktopToolkit.SWING.folder());
+    }
+
+    @Test
+    void nullToolkitIsRejected() {
+        assertThrows(NullPointerException.class,
+                () -> PreparationPlanner.plan(Exam.INF_04, Set.of(Inf04Part.DESKTOP), null));
+    }
+
+    @Test
+    void toolkitOnlyOnDesktopCreateStep() {
+        assertThrows(IllegalArgumentException.class, () -> new PreparationStep(StepKind.PROJECT_CREATE,
+                Optional.of(Inf04Part.DESKTOP), Optional.empty(), "x"));
+        assertThrows(IllegalArgumentException.class, () -> new PreparationStep(StepKind.PROJECT_CREATE,
+                Optional.of(Inf04Part.CONSOLE), Optional.of(DesktopToolkit.SWING), "x"));
+        assertThrows(IllegalArgumentException.class, () -> new PreparationStep(StepKind.PROJECT_DELETE,
+                Optional.of(Inf04Part.DESKTOP), Optional.of(DesktopToolkit.SWING), "x"));
+        assertThrows(IllegalArgumentException.class, () -> new PreparationStep(StepKind.MYSQL_CLEAN,
+                Optional.empty(), Optional.of(DesktopToolkit.SWING), "x"));
+        assertEquals(Optional.empty(),
+                PreparationStep.projectCreate(Inf04Part.CONSOLE, DesktopToolkit.SWING).toolkit());
     }
 
     @Test
