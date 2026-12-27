@@ -69,13 +69,20 @@ class BundledTemplatesTest {
         assertEquals(4, unitFiles(bundled, "desktopowa/javafx").stream().filter(f -> f.startsWith("lib/")).count());
         assertTrue(unitFiles(bundled, "desktopowa/swing").contains("src/Main.java"));
         assertTrue(unitFiles(bundled, "konsolowa").contains("konsola.iml"));
+        // The build installs node_modules from the committed lock and fetches Bootstrap's dist
+        assertTrue(unitFiles(bundled, "webowa").containsAll(Set.of("package.json", "package-lock.json", ".gitignore",
+                "node_modules/vite/package.json", "node_modules/react/package.json")));
+        assertTrue(unitFiles(bundled, "bootstrap").containsAll(Set.of(
+                "bootstrap-5.3.9-dist/css/bootstrap.min.css", "bootstrap-5.3.9-dist/js/bootstrap.bundle.min.js")));
+        assertFalse(bundled.files().stream().anyMatch(f -> f.endsWith(".DS_Store")));
     }
 
     @Test
     void installsEveryTemplateAndSubfolderIntoMissingRoot() throws IOException {
         BundledTemplates.Result result = bundled.install(templates);
 
-        assertEquals(List.of("konsolowa", "desktopowa\\javafx", "desktopowa\\swing"), result.installed());
+        assertEquals(List.of("konsolowa", "desktopowa\\javafx", "desktopowa\\swing", "webowa", "bootstrap"),
+                result.installed());
         assertEquals(List.of(), result.errors());
         for (String sub : StationPaths.TEMPLATE_SUBFOLDERS) {
             assertTrue(Files.isDirectory(templates.resolve(sub)), sub);
@@ -89,6 +96,10 @@ class BundledTemplatesTest {
             assertFalse(Files.exists(dir.resolveSibling(dir.getFileName() + ProjectCreateStep.NEW_SUFFIX)));
         }
         assertEquals(Set.of(), files(templates.resolve("mobilna")));
+        assertTrue(Files.isRegularFile(templates.resolve("webowa").resolve("node_modules").resolve("vite")
+                .resolve("package.json")));
+        assertTrue(Files.isRegularFile(templates.resolve("bootstrap").resolve("bootstrap-5.3.9-dist").resolve("css")
+                .resolve("bootstrap.min.css")));
     }
 
     @Test
@@ -108,7 +119,7 @@ class BundledTemplatesTest {
 
         BundledTemplates.Result result = bundled.install(templates);
 
-        assertEquals(List.of("desktopowa\\javafx", "desktopowa\\swing"), result.installed());
+        assertEquals(List.of("desktopowa\\javafx", "desktopowa\\swing", "webowa", "bootstrap"), result.installed());
         assertEquals(Set.of("notatka.txt"), files(console));
         assertEquals("moje", Files.readString(console.resolve("notatka.txt")));
     }

@@ -13,6 +13,9 @@
         <maven.compiler.release>21</maven.compiler.release>
         <javafx.version>21.0.13</javafx.version>
         <junit.version>6.1.3</junit.version>
+        <!-- Local Bootstrap shipped as the "bootstrap" template (FR-015, FR-023) -->
+        <bootstrap.version>5.3.9</bootstrap.version>
+        <templates.dir>${project.build.outputDirectory}/atlas-templates</templates.dir>
     </properties>
 
     <dependencyManagement>
@@ -75,7 +78,7 @@
                             <goal>copy</goal>
                         </goals>
                         <configuration>
-                            <outputDirectory>${project.build.outputDirectory}/atlas-templates/desktopowa/javafx/lib</outputDirectory>
+                            <outputDirectory>${templates.dir}/desktopowa/javafx/lib</outputDirectory>
                             <artifactItems>
                                 <artifactItem>
                                     <groupId>org.openjfx</groupId>
@@ -102,6 +105,103 @@
                                     <classifier>win</classifier>
                                 </artifactItem>
                             </artifactItems>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- Bundled templates (FR-023) are produced with npm, so node_modules and Bootstrap stay out of git:
+                     Bootstrap's dist is fetched at generate-resources, the web template's node_modules installed
+                     from its committed lock at process-resources. Building needs Node/npm on PATH. -->
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>bootstrap-npm</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>npm.cmd</executable>
+                            <arguments>
+                                <argument>install</argument>
+                                <argument>bootstrap@${bootstrap.version}</argument>
+                                <argument>--prefix</argument>
+                                <argument>${project.build.directory}/bootstrap-npm</argument>
+                                <argument>--no-audit</argument>
+                                <argument>--no-fund</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>web-template-npm</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>npm.cmd</executable>
+                            <workingDirectory>${templates.dir}/webowa</workingDirectory>
+                            <arguments>
+                                <argument>ci</argument>
+                                <argument>--no-audit</argument>
+                                <argument>--no-fund</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <configuration>
+                    <!-- Keep the templates' .gitignore files (default excludes would drop them) -->
+                    <addDefaultExcludes>false</addDefaultExcludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>bootstrap-template</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${templates.dir}/bootstrap/bootstrap-${bootstrap.version}-dist</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.build.directory}/bootstrap-npm/node_modules/bootstrap/dist</directory>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- index.txt lists every bundled template file for BundledTemplates (FR-022, FR-023) -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>templates-index</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <fileset id="templates.files" dir="${templates.dir}" defaultexcludes="no"
+                                         excludes="index.txt,.gitignore"/>
+                                <pathconvert refid="templates.files" property="templates.list"
+                                             pathsep="${line.separator}" dirsep="/">
+                                    <map from="${templates.dir}${file.separator}" to=""/>
+                                </pathconvert>
+                                <echo file="${templates.dir}/index.txt" encoding="UTF-8"
+                                      message="${templates.list}${line.separator}"/>
+                            </target>
                         </configuration>
                     </execution>
                 </executions>

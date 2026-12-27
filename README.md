@@ -8,6 +8,10 @@ Aplikacja desktopowa (Java 21, JavaFX) do przygotowania stanowiska egzaminacyjne
 mvn javafx:run
 ```
 
+Budowanie wymaga Node.js i npm w PATH (pierwszy build z dostępem do internetu lub z cache npm): Maven pobiera Bootstrapa i instaluje `node_modules` wbudowanego szablonu webowego. Uruchamiaj i testuj przez Maven (`javafx:run`, `test`) — zwykły build IntelliJ nie tworzy wbudowanych szablonów.
+
+Przy starcie Atlas instaluje wbudowane szablony (konsolowa, desktopowa\javafx, desktopowa\swing, webowa, bootstrap) do folderu szablonów tam, gdzie ich brakuje lub są puste; szablonów z jakimkolwiek plikiem nie zmienia.
+
 Przy pierwszym uruchomieniu Atlas prosi o ustawienie PIN-u (6–8 cyfr) i hasła głównego. Kolejne uruchomienia zaczynają się od ekranu blokady.
 
 ## Reset zabezpieczeń
