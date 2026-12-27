@@ -67,4 +67,4 @@ Make "Utwórz projekt — część desktopowa" (PRD FR-008) create `<working>\<d
 
 #### Manual
 
-- [ ] 1.2 Desktop part: delete and create OK; Desktop\desktop runs the JavaFX window in IntelliJ offline
+- [x] 1.2 Desktop part: delete and create OK; Desktop\desktop runs the JavaFX window in IntelliJ offline — 40d4c26

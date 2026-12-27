@@ -179,6 +179,6 @@ The first run backs up each `jdk.table.xml` to `jdk.table.xml.atlas-kopia`.
 
 #### Manual
 
-- [ ] 2.2 IntelliJ closed, desktop part: step OK; Desktop\desktop opens without SDK error and Main runs offline
-- [ ] 2.3 IntelliJ open: BŁĄD "Zamknij IntelliJ IDEA…"
-- [ ] 2.4 Web part only: the step is not in the list
+- [x] 2.2 IntelliJ closed, desktop part: step OK; Desktop\desktop opens without SDK error and Main runs offline — 40d4c26
+- [x] 2.3 IntelliJ open: BŁĄD "Zamknij IntelliJ IDEA…" — 40d4c26
+- [x] 2.4 Web part only: the step is not in the list — 40d4c26
