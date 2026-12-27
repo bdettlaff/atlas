@@ -1,0 +1,6 @@
+- plan · Backend choice UI → radios Node.js / Django like the desktop toolkit, remembered (user-approved proposal)
+- plan · Frontend part rename → display name only; folder/id/key stay webowa/web (existing stations and settings keep working)
+- plan · Django version → 5.2 LTS (supports Python 3.10–3.14; 6.0 needs 3.12+)
+- plan · Django environment → venv via station Python + pip --no-index from bundled wheels (spike: 17 s, works without global pip)
+- plan · SQLite for Node → sqlite3 6.0.1 (N-API prebuilt binary, independent of the station's Node version)
+- plan-review · F1 old Python → add version hint to the pip failure; F2 Store alias → accept
