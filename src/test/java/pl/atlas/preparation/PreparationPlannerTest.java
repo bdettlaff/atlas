@@ -102,7 +102,7 @@ class PreparationPlannerTest {
     @Test
     void idsFollowStableFormat() {
         for (PreparationStep step : PreparationPlanner.plan(Exam.INF_04, EnumSet.allOf(Inf04Part.class))) {
-            assertTrue(step.id().matches("^[a-z-]+(:[a-z_]+)?$"), step.id());
+            assertTrue(step.id().matches("^[a-z-]+(:[a-z_]+)?(:[a-z]+)?$"), step.id());
         }
     }
 
@@ -245,5 +245,50 @@ class PreparationPlannerTest {
         assertEquals(BackendFramework.NODE, BackendFramework.defaultFramework());
         assertEquals("Node.js", BackendFramework.NODE.displayName());
         assertEquals("django", BackendFramework.DJANGO.folder());
+    }
+
+    @Test
+    void bothTechnologiesGetOwnCreateStepsAfterOneDelete() {
+        List<PreparationStep> steps = PreparationPlanner.plan(Exam.INF_04,
+                EnumSet.of(Inf04Part.DESKTOP, Inf04Part.WEB_BACKEND), EnumSet.allOf(DesktopToolkit.class),
+                EnumSet.allOf(BackendFramework.class));
+
+        assertEquals(List.of("intellij-jdk", "project-delete:desktop", "project-create:desktop:javafx",
+                "project-create:desktop:swing", "project-delete:web_backend", "project-create:web_backend:node",
+                "project-create:web_backend:django"), steps.stream().skip(3).map(PreparationStep::id).toList());
+        assertEquals("Utwórz projekt — część desktopowa (Swing)", steps.get(6).label());
+        assertTrue(steps.stream().filter(s -> s.kind() == StepKind.PROJECT_CREATE)
+                .allMatch(PreparationStep::variantFolder));
+        assertEquals(steps.size(), steps.stream().map(PreparationStep::id).distinct().count());
+    }
+
+    @Test
+    void oneTechnologyKeepsThePlainFolder() {
+        List<PreparationStep> steps = PreparationPlanner.plan(Exam.INF_04, EnumSet.of(Inf04Part.DESKTOP),
+                Set.of(DesktopToolkit.SWING), Set.of(BackendFramework.DJANGO));
+
+        PreparationStep create = steps.get(steps.size() - 1);
+        assertEquals("project-create:desktop", create.id());
+        assertFalse(create.variantFolder());
+        assertEquals(Optional.of(DesktopToolkit.SWING), create.toolkit());
+    }
+
+    @Test
+    void checkedPartWithoutTechnologyIsRejected() {
+        assertEquals(Optional.of("Zaznacz co najmniej jedną technologię części desktopowa."),
+                PreparationPlanner.validate(Exam.INF_04, Set.of(Inf04Part.DESKTOP), Set.of(),
+                        Set.of(BackendFramework.NODE)));
+        assertEquals(Optional.of("Zaznacz co najmniej jedną technologię części webowa backend."),
+                PreparationPlanner.validate(Exam.INF_04, Set.of(Inf04Part.WEB_BACKEND), Set.of(DesktopToolkit.JAVAFX),
+                        Set.of()));
+        assertEquals(Optional.empty(), PreparationPlanner.validate(Exam.INF_04, Set.of(Inf04Part.CONSOLE), Set.of(),
+                Set.of()));
+        assertEquals(Optional.empty(), PreparationPlanner.validate(Exam.INF_03, Set.of(), Set.of(), Set.of()));
+        assertThrows(IllegalArgumentException.class, () -> PreparationPlanner.plan(Exam.INF_04,
+                Set.of(Inf04Part.DESKTOP), Set.of(), Set.of(BackendFramework.NODE)));
+        assertThrows(IllegalArgumentException.class, () -> new PreparationStep(StepKind.PROJECT_CREATE,
+                Optional.of(Inf04Part.WEB), Optional.empty(), Optional.empty(), true, "x"));
+        assertEquals(List.of("javafx", "swing"), Inf04Part.DESKTOP.variantFolders());
+        assertEquals(List.of(), Inf04Part.MOBILE.variantFolders());
     }
 }

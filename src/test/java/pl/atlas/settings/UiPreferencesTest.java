@@ -2,6 +2,8 @@ package pl.atlas.settings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
@@ -29,23 +31,46 @@ class UiPreferencesTest {
     }
 
     @Test
-    void nothingStoredMeansJavafx() {
-        assertEquals(DesktopToolkit.JAVAFX, new UiPreferences(node).desktopToolkit());
+    void nothingStoredMeansJavafxAndNode() {
+        assertEquals(Set.of(DesktopToolkit.JAVAFX), new UiPreferences(node).desktopToolkits());
+        assertEquals(Set.of(BackendFramework.NODE), new UiPreferences(node).backendFrameworks());
     }
 
     @Test
     void choiceRoundTripsAndSurvivesNewInstance() {
-        new UiPreferences(node).setDesktopToolkit(DesktopToolkit.SWING);
-        assertEquals(DesktopToolkit.SWING, new UiPreferences(node).desktopToolkit());
+        new UiPreferences(node).setDesktopToolkits(Set.of(DesktopToolkit.SWING));
+        assertEquals(Set.of(DesktopToolkit.SWING), new UiPreferences(node).desktopToolkits());
 
-        new UiPreferences(node).setDesktopToolkit(DesktopToolkit.JAVAFX);
-        assertEquals(DesktopToolkit.JAVAFX, new UiPreferences(node).desktopToolkit());
+        new UiPreferences(node).setDesktopToolkits(EnumSet.allOf(DesktopToolkit.class));
+        assertEquals(EnumSet.allOf(DesktopToolkit.class), new UiPreferences(node).desktopToolkits());
+        assertEquals("JAVAFX,SWING", node.get("desktop.toolkit", null));
     }
 
     @Test
-    void unknownValueMeansJavafx() {
+    void oldSingleValueStillReads() {
+        node.put("desktop.toolkit", "SWING");
+        assertEquals(Set.of(DesktopToolkit.SWING), new UiPreferences(node).desktopToolkits());
+    }
+
+    @Test
+    void unknownOrEmptyValueMeansTheDefault() {
         node.put("desktop.toolkit", "QT");
-        assertEquals(DesktopToolkit.JAVAFX, new UiPreferences(node).desktopToolkit());
+        assertEquals(Set.of(DesktopToolkit.JAVAFX), new UiPreferences(node).desktopToolkits());
+        node.put("desktop.toolkit", "QT, SWING");
+        assertEquals(Set.of(DesktopToolkit.SWING), new UiPreferences(node).desktopToolkits());
+        new UiPreferences(node).setBackendFrameworks(Set.of());
+        assertEquals(Set.of(BackendFramework.NODE), new UiPreferences(node).backendFrameworks());
+    }
+
+    @Test
+    void backendChoiceRoundTripsIndependentlyOfTheToolkit() {
+        new UiPreferences(node).setBackendFrameworks(EnumSet.allOf(BackendFramework.class));
+        new UiPreferences(node).setDesktopToolkits(Set.of(DesktopToolkit.SWING));
+
+        assertEquals(EnumSet.allOf(BackendFramework.class), new UiPreferences(node).backendFrameworks());
+        assertEquals(Set.of(DesktopToolkit.SWING), new UiPreferences(node).desktopToolkits());
+        node.put("web.backend", "RAILS");
+        assertEquals(Set.of(BackendFramework.NODE), new UiPreferences(node).backendFrameworks());
     }
 
     @Test
@@ -54,20 +79,7 @@ class UiPreferencesTest {
         node.removeNode();
         node = Preferences.userRoot().node("pl/atlas-test-" + UUID.randomUUID());
 
-        prefs.setDesktopToolkit(DesktopToolkit.SWING);
-        assertEquals(DesktopToolkit.JAVAFX, prefs.desktopToolkit());
-    }
-
-    @Test
-    void backendChoiceRoundTripsIndependentlyOfTheToolkit() {
-        assertEquals(BackendFramework.NODE, new UiPreferences(node).backendFramework());
-
-        new UiPreferences(node).setBackendFramework(BackendFramework.DJANGO);
-        new UiPreferences(node).setDesktopToolkit(DesktopToolkit.SWING);
-
-        assertEquals(BackendFramework.DJANGO, new UiPreferences(node).backendFramework());
-        assertEquals(DesktopToolkit.SWING, new UiPreferences(node).desktopToolkit());
-        node.put("web.backend", "RAILS");
-        assertEquals(BackendFramework.NODE, new UiPreferences(node).backendFramework());
+        prefs.setDesktopToolkits(Set.of(DesktopToolkit.SWING));
+        assertEquals(Set.of(DesktopToolkit.JAVAFX), prefs.desktopToolkits());
     }
 }

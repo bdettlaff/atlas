@@ -4,3 +4,4 @@
 - plan · Django environment → venv via station Python + pip --no-index from bundled wheels (spike: 17 s, works without global pip)
 - plan · SQLite for Node → sqlite3 6.0.1 (N-API prebuilt binary, independent of the station's Node version)
 - plan-review · F1 old Python → add version hint to the pip failure; F2 Store alias → accept
+- phase 2 · Folder names with both technologies → one checked keeps <name>, both get <name>-<folder>; delete removes all variants (no change for teachers using one technology; no stale folders)

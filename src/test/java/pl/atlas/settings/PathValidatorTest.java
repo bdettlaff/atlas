@@ -515,4 +515,21 @@ class PathValidatorTest {
                         new StationPaths(xampp, screenshots, Path.of("szablony"), desktop)),
                 "Folder szablonów: ścieżka musi być bezwzględna (szablony)");
     }
+
+    @Test
+    void nameClashingWithAnotherPartsTechnologyFolderRejected() {
+        // Both desktop toolkits at once create desktop-javafx and desktop-swing (FR-025)
+        assertEquals(List.of("Nazwa projektu (część webowa frontend): taka sama jak dla części „desktopowa”"),
+                withName(Inf04Part.WEB, "Desktop-Swing"));
+        assertEquals(List.of("Nazwa projektu (część webowa backend): taka sama jak dla części „konsolowa”"),
+                withNames(ProjectNames.defaults().with(Inf04Part.CONSOLE, "srv-node").with(Inf04Part.WEB_BACKEND,
+                        "srv")));
+    }
+
+    @Test
+    void technologyFolderMatchingScreenshotsFolderRejected() {
+        assertEquals(List.of("Nazwa projektu (część webowa backend): folder projektu pokrywa się z folderem ze screenami"),
+                validator.validate(new StationPaths(xampp, desktop.resolve("backend-django"), templates, desktop,
+                        ProjectNames.defaults())));
+    }
 }

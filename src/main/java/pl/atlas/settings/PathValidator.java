@@ -149,8 +149,9 @@ public final class PathValidator {
                 errors.add(prefix + "dozwolone litery, cyfry, „_” i „-”, na początku litera, do 50 znaków");
                 continue;
             }
+            // Folders of several technologies (FR-025) take part in the comparison too
             for (Inf04Part earlier : accepted) {
-                if (paths.names().forPart(earlier).equalsIgnoreCase(name)) {
+                if (clashes(paths.names().folders(earlier), paths.names().folders(part))) {
                     errors.add(prefix + "taka sama jak dla części „" + earlier.displayName() + "”");
                     break;
                 }
@@ -160,18 +161,25 @@ public final class PathValidator {
                 errors.add(prefix + "zarezerwowana dla folderu „" + BOOTSTRAP + "”");
             }
             if (working != null) { // a relative working folder is already reported
-                Forms project = forms(paths.working().resolve(name));
-                if (!project.canonical().equals(working.canonical().resolve(name))) {
-                    errors.add(prefix + "folder projektu jest dowiązaniem prowadzącym poza folder roboczy ("
-                            + project.canonical() + ")");
+                for (String folder : paths.names().folders(part)) {
+                    Forms project = forms(paths.working().resolve(folder));
+                    if (!project.canonical().equals(working.canonical().resolve(folder))) {
+                        errors.add(prefix + "folder projektu jest dowiązaniem prowadzącym poza folder roboczy ("
+                                + project.canonical() + ")");
+                    }
+                    systemViolation(project.canonical()).ifPresent(reason -> errors.add(prefix + "folder projektu: "
+                            + reason));
+                    checkProjectOverlap(errors, prefix, project, Field.XAMPP, xampp);
+                    checkProjectOverlap(errors, prefix, project, Field.SCREENSHOTS, screenshots);
+                    checkProjectOverlap(errors, prefix, project, Field.TEMPLATES, templates);
                 }
-                systemViolation(project.canonical()).ifPresent(reason -> errors.add(prefix + "folder projektu: "
-                        + reason));
-                checkProjectOverlap(errors, prefix, project, Field.XAMPP, xampp);
-                checkProjectOverlap(errors, prefix, project, Field.SCREENSHOTS, screenshots);
-                checkProjectOverlap(errors, prefix, project, Field.TEMPLATES, templates);
             }
         }
+    }
+
+    /** Whether any folder of {@code a} equals any folder of {@code b}, ignoring case. */
+    private static boolean clashes(List<String> a, List<String> b) {
+        return a.stream().anyMatch(x -> b.stream().anyMatch(x::equalsIgnoreCase));
     }
 
     /** Reports when the project folder equals, contains or lies inside {@code other} (either form). */

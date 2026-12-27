@@ -75,6 +75,49 @@ INF.04 gets a fifth part, "webowa backend", whose project is created from a bund
 
 - INF.04 with "webowa backend": Node.js → `Pulpit\backend`, `npm start`, http://localhost:3000 shows "Hello World!"; Django → `Pulpit\backend`, `.venv\Scripts\python manage.py runserver`, start page shows; choice remembered after restart; "webowa frontend" still creates `Pulpit\web`
 
+## Phase 2: Both technologies at once (user feedback after Phase 1)
+
+### Overview
+
+User (2026-12-27): "a możesz dodać tak, że utworzę na raz oba foldery? … i django i node.js i to samo JavaFX i swing?" The toolkit and backend choices become checkboxes; every checked technology gets its own project. One checked → `<name>` as before; both → `<name>-<folder>` (`desktop-javafx` + `desktop-swing`, `backend-node` + `backend-django`). The part's delete step removes `<name>` and every `<name>-<folder>` (and their `.atlas-nowy`), so switching between one and both never leaves an old folder behind.
+
+### Changes Required:
+
+#### 1. Domain
+
+**Files**: `Inf04Part.java`, `PreparationStep.java`, `PreparationPlanner.java`, `ProjectNames.java`
+
+**Contract**: `Inf04Part.variantFolders()` (desktop: `javafx`, `swing`; backend: `node`, `django`; else empty). `PreparationStep` gains `boolean variantFolder` (allowed only with a toolkit or backend); id then ends with `:<folder>` (`project-create:desktop:swing`). `validate(exam, parts, toolkits, backends)`: a checked desktop/backend part with no technology → "Zaznacz co najmniej jedną technologię części desktopowa." / "… webowa backend."; `plan(exam, parts, Set<DesktopToolkit>, Set<BackendFramework>)`: one delete, then one create per checked technology in enum order, `variantFolder` = more than one. `ProjectNames.folders(part)` = name plus `name-<folder>` per variant; `ProjectNames.variantFolder(name, folder)`.
+
+#### 2. Steps
+
+**Files**: `ProjectCreateStep.java`, `ProjectDeleteStep.java`
+
+**Contract**: create: base name checked, folder = base or `base-<folder>`; delete: the existing per-folder logic runs for every folder of `ProjectNames.folders(part)`.
+
+#### 3. Settings check
+
+**File**: `PathValidator.java`
+
+**Contract**: names unique against every other part's folders (incl. variant folders); the link/system/overlap checks run for each folder of a part.
+
+#### 4. UI and preferences
+
+**Files**: `MainController.java`, `main.fxml`, `UiPreferences.java`
+
+**Contract**: `CheckBox` per technology (no toggle groups), saved as a set (`desktop.toolkit` = `JAVAFX,SWING`; an old single value still reads); confirmation "desktopowa (JavaFX, Swing)".
+
+### Success Criteria:
+
+#### Automated Verification:
+
+- `mvn -q test` passes (planner, ids, validation, create/delete of variant folders, preferences sets)
+- App folder builds; station simulation creates `backend-node` and `backend-django` (with `.venv`) in one run
+
+#### Manual Verification:
+
+- Both JavaFX and Swing + both Node.js and Django checked → `desktop-javafx`, `desktop-swing`, `backend-node`, `backend-django`; then only Swing → old folders gone, `desktop` created; choices remembered
+
 ## References
 
 - Archived FR-020/FR-021 (toolkit choice), FR-010/FR-023 (web template + npm at build), FR-024 (app folder)
@@ -94,3 +137,14 @@ INF.04 gets a fifth part, "webowa backend", whose project is created from a bund
 #### Manual
 
 - [ ] 1.4 Backend part (Node.js and Django) and frontend part work from Atlas
+
+### Phase 2: Both technologies at once (user feedback after Phase 1)
+
+#### Automated
+
+- [ ] 2.1 Unit tests pass
+- [ ] 2.2 Station simulation creates both backends in one run
+
+#### Manual
+
+- [ ] 2.3 Both technologies at once, switching back, choices remembered

@@ -1,6 +1,7 @@
 package pl.atlas.preparation;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -12,15 +13,35 @@ import java.util.Set;
 public final class PreparationPlanner {
 
     private static final String NO_PART_ERROR = "Zaznacz co najmniej jedną część egzaminu INF.04.";
+    private static final String NO_TECHNOLOGY_ERROR = "Zaznacz co najmniej jedną technologię części ";
 
     private PreparationPlanner() {
     }
 
     /** INF.04 needs at least one part; {@code parts} is ignored for INF.03. Null {@code parts} counts as empty. */
     public static Optional<String> validate(Exam exam, Set<Inf04Part> parts) {
+        return validate(exam, parts, Set.of(DesktopToolkit.defaultToolkit()),
+                Set.of(BackendFramework.defaultFramework()));
+    }
+
+    /**
+     * As {@link #validate(Exam, Set)}; a checked desktop or web backend part also needs at least one technology
+     * (FR-025). Null sets count as empty.
+     */
+    public static Optional<String> validate(Exam exam, Set<Inf04Part> parts, Set<DesktopToolkit> toolkits,
+                                            Set<BackendFramework> backends) {
         Objects.requireNonNull(exam, "exam");
-        if (exam == Exam.INF_04 && (parts == null || parts.isEmpty())) {
+        if (exam != Exam.INF_04) {
+            return Optional.empty();
+        }
+        if (parts == null || parts.isEmpty()) {
             return Optional.of(NO_PART_ERROR);
+        }
+        if (parts.contains(Inf04Part.DESKTOP) && (toolkits == null || toolkits.isEmpty())) {
+            return Optional.of(NO_TECHNOLOGY_ERROR + Inf04Part.DESKTOP.displayName() + ".");
+        }
+        if (parts.contains(Inf04Part.WEB_BACKEND) && (backends == null || backends.isEmpty())) {
+            return Optional.of(NO_TECHNOLOGY_ERROR + Inf04Part.WEB_BACKEND.displayName() + ".");
         }
         return Optional.empty();
     }
@@ -55,7 +76,19 @@ public final class PreparationPlanner {
                                              BackendFramework backend) {
         Objects.requireNonNull(toolkit, "toolkit");
         Objects.requireNonNull(backend, "backend");
-        validate(exam, parts).ifPresent(message -> {
+        return plan(exam, parts, Set.of(toolkit), Set.of(backend));
+    }
+
+    /**
+     * As {@link #plan(Exam, Set)}, with every checked desktop toolkit and web backend framework getting its own
+     * project (FR-025): the part's delete step, then one create step per technology in declaration order, each in its
+     * own folder ({@link PreparationStep#variantFolder()}) when more than one is checked.
+     *
+     * @throws IllegalArgumentException when {@link #validate} reports an error
+     */
+    public static List<PreparationStep> plan(Exam exam, Set<Inf04Part> parts, Set<DesktopToolkit> toolkits,
+                                             Set<BackendFramework> backends) {
+        validate(exam, parts, toolkits, backends).ifPresent(message -> {
             throw new IllegalArgumentException(message);
         });
         List<PreparationStep> steps = new ArrayList<>();
@@ -68,9 +101,26 @@ public final class PreparationPlanner {
                 steps.add(PreparationStep.IDE_JDK_SETUP);
             }
             for (Inf04Part part : Inf04Part.values()) {
-                if (parts.contains(part)) {
-                    steps.add(PreparationStep.projectDelete(part));
-                    steps.add(PreparationStep.projectCreate(part, toolkit, backend));
+                if (!parts.contains(part)) {
+                    continue;
+                }
+                steps.add(PreparationStep.projectDelete(part));
+                switch (part) {
+                    case DESKTOP -> {
+                        Set<DesktopToolkit> chosen = EnumSet.copyOf(toolkits);
+                        for (DesktopToolkit toolkit : chosen) {
+                            steps.add(PreparationStep.projectCreate(part, toolkit,
+                                    BackendFramework.defaultFramework(), chosen.size() > 1));
+                        }
+                    }
+                    case WEB_BACKEND -> {
+                        Set<BackendFramework> chosen = EnumSet.copyOf(backends);
+                        for (BackendFramework backend : chosen) {
+                            steps.add(PreparationStep.projectCreate(part, DesktopToolkit.defaultToolkit(), backend,
+                                    chosen.size() > 1));
+                        }
+                    }
+                    default -> steps.add(PreparationStep.projectCreate(part));
                 }
             }
         }

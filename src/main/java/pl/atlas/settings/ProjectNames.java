@@ -1,7 +1,9 @@
 package pl.atlas.settings;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -54,6 +56,23 @@ public record ProjectNames(Map<Inf04Part, String> byPart) {
 
     public String forPart(Inf04Part part) {
         return byPart.get(Objects.requireNonNull(part, "part"));
+    }
+
+    /**
+     * Every project folder {@code part} can have (FR-025): its name, then {@code <name>-<technology folder>} for each
+     * of its {@link Inf04Part#variantFolders()}.
+     */
+    public List<String> folders(Inf04Part part) {
+        String name = forPart(part);
+        List<String> folders = new ArrayList<>();
+        folders.add(name);
+        part.variantFolders().forEach(folder -> folders.add(variantFolder(name, folder)));
+        return List.copyOf(folders);
+    }
+
+    /** Folder of the project made with one of several technologies: {@code <name>-<technology folder>}. */
+    public static String variantFolder(String name, String technologyFolder) {
+        return name + "-" + technologyFolder;
     }
 
     /** A copy with {@code part}'s name replaced. */

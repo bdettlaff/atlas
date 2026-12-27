@@ -13,8 +13,6 @@
 <VBox alignment="TOP_LEFT" spacing="12.0" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="pl.atlas.MainController">
    <fx:define>
       <ToggleGroup fx:id="examGroup" />
-      <ToggleGroup fx:id="toolkitGroup" />
-      <ToggleGroup fx:id="backendGroup" />
    </fx:define>
    <children>
       <Label text="Przygotowanie stanowiska" style="-fx-font-size: 18px;" />
@@ -40,15 +38,15 @@
             <HBox fx:id="toolkitBox" alignment="CENTER_LEFT" spacing="12.0">
                <children>
                   <Label text="Technologia części desktopowej:" />
-                  <RadioButton fx:id="javafxRadio" text="JavaFX" toggleGroup="$toolkitGroup" />
-                  <RadioButton fx:id="swingRadio" text="Swing" toggleGroup="$toolkitGroup" />
+                  <CheckBox fx:id="javafxCheck" text="JavaFX" />
+                  <CheckBox fx:id="swingCheck" text="Swing" />
                </children>
             </HBox>
             <HBox fx:id="backendBox" alignment="CENTER_LEFT" spacing="12.0">
                <children>
                   <Label text="Technologia części webowa backend:" />
-                  <RadioButton fx:id="nodeRadio" text="Node.js" toggleGroup="$backendGroup" />
-                  <RadioButton fx:id="djangoRadio" text="Django" toggleGroup="$backendGroup" />
+                  <CheckBox fx:id="nodeCheck" text="Node.js" />
+                  <CheckBox fx:id="djangoCheck" text="Django" />
                </children>
             </HBox>
          </children>

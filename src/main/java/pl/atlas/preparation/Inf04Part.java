@@ -1,7 +1,9 @@
 package pl.atlas.preparation;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -30,6 +32,19 @@ public enum Inf04Part {
     /** Folder of this part's template inside the templates folder. */
     public String templateFolder() {
         return templateFolder;
+    }
+
+    /**
+     * Template subfolders of the technologies this part can be created in, which are also the suffixes of their
+     * project folders when several are created at once (FR-025): {@code javafx}, {@code swing} for the desktop part,
+     * {@code node}, {@code django} for the web backend part, none for the others.
+     */
+    public List<String> variantFolders() {
+        return switch (this) {
+            case DESKTOP -> Arrays.stream(DesktopToolkit.values()).map(DesktopToolkit::folder).toList();
+            case WEB_BACKEND -> Arrays.stream(BackendFramework.values()).map(BackendFramework::folder).toList();
+            default -> List.of();
+        };
     }
 
     /** Default selection: console part only. Returns an unmodifiable set. */

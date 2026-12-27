@@ -655,4 +655,37 @@ class ProjectCreateStepTest {
 
         assertTrue(e.getMessage().startsWith("Szablon części webowa backend (Django) jest pusty"), e.getMessage());
     }
+
+    @Test
+    void severalTechnologiesGoToTheirOwnFolders() throws Exception {
+        Path node = backendTemplate(BackendFramework.NODE);
+        Path django = backendTemplate(BackendFramework.DJANGO);
+        wheels();
+        StationPaths paths = new StationPaths(xampp, screenshots, templates, working, ProjectNames.defaults());
+        ProjectCreateStep withRunner = new ProjectCreateStep(fresh -> { }, new FakeRunner(OK, OK));
+
+        withRunner.run(PreparationStep.projectCreate(Inf04Part.WEB_BACKEND, DesktopToolkit.JAVAFX,
+                BackendFramework.NODE, true), paths);
+        withRunner.run(PreparationStep.projectCreate(Inf04Part.WEB_BACKEND, DesktopToolkit.JAVAFX,
+                BackendFramework.DJANGO, true), paths);
+
+        template = node;
+        assertExactCopyOfTemplate(working.resolve("backend-node"));
+        template = django;
+        assertExactCopyOfTemplate(working.resolve("backend-django"));
+        assertFalse(Files.exists(working.resolve("backend")));
+    }
+
+    @Test
+    void severalDesktopToolkitsGoToTheirOwnFolders() throws Exception {
+        template = Files.createDirectories(templates.resolve("desktopowa").resolve("swing"));
+        fillTemplate();
+
+        step.run(PreparationStep.projectCreate(Inf04Part.DESKTOP, DesktopToolkit.SWING,
+                BackendFramework.defaultFramework(), true),
+                new StationPaths(xampp, screenshots, templates, working, ProjectNames.defaults()));
+
+        assertExactCopyOfTemplate(working.resolve("desktop-swing"));
+        assertNoFreshSibling("desktop-swing");
+    }
 }

@@ -318,4 +318,16 @@ class ProjectDeleteStepTest {
         assertThrows(IllegalArgumentException.class, () -> step.run(PreparationStep.SCREENSHOTS_CLEAN,
                 new StationPaths(xampp, screenshots, templates, working)));
     }
+
+    @Test
+    void everyTechnologyFolderOfThePartIsDeleted() throws Exception {
+        for (String folder : java.util.List.of("backend", "backend-node", "backend-django", "backend-node.atlas-nowy")) {
+            write(working.resolve(folder).resolve("plik.txt"), "x");
+        }
+        write(working.resolve("web").resolve("plik.txt"), "x");
+
+        run(Inf04Part.WEB_BACKEND);
+
+        assertEquals(Set.of("web", "web/plik.txt"), listing(working));
+    }
 }

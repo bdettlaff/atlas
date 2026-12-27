@@ -1,8 +1,11 @@
 package pl.atlas.settings;
 
+import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
+import java.util.stream.Collectors;
 
 import pl.atlas.preparation.BackendFramework;
 import pl.atlas.preparation.DesktopToolkit;
@@ -28,55 +31,55 @@ public class UiPreferences {
         return new UiPreferences(Preferences.userRoot().node("pl/atlas"));
     }
 
-    /** The desktop toolkit chosen last time, or {@link DesktopToolkit#defaultToolkit()}. */
-    public DesktopToolkit desktopToolkit() {
+    /** The desktop toolkits checked last time (FR-021, FR-025), or {@link DesktopToolkit#defaultToolkit()}. */
+    public Set<DesktopToolkit> desktopToolkits() {
+        Set<DesktopToolkit> toolkits = read(DESKTOP_TOOLKIT_KEY, DesktopToolkit.class);
+        return toolkits.isEmpty() ? EnumSet.of(DesktopToolkit.defaultToolkit()) : toolkits;
+    }
+
+    public void setDesktopToolkits(Set<DesktopToolkit> toolkits) {
+        write(DESKTOP_TOOLKIT_KEY, toolkits, "technologii części desktopowej");
+    }
+
+    /** The web backend frameworks checked last time (FR-025), or {@link BackendFramework#defaultFramework()}. */
+    public Set<BackendFramework> backendFrameworks() {
+        Set<BackendFramework> frameworks = read(BACKEND_FRAMEWORK_KEY, BackendFramework.class);
+        return frameworks.isEmpty() ? EnumSet.of(BackendFramework.defaultFramework()) : frameworks;
+    }
+
+    public void setBackendFrameworks(Set<BackendFramework> frameworks) {
+        write(BACKEND_FRAMEWORK_KEY, frameworks, "technologii części webowa backend");
+    }
+
+    /** The constants stored under {@code key} as a comma list (an old single value too); unknown ones are skipped. */
+    private <E extends Enum<E>> Set<E> read(String key, Class<E> type) {
+        Set<E> values = EnumSet.noneOf(type);
         String stored;
         try {
-            stored = node.get(DESKTOP_TOOLKIT_KEY, null);
+            stored = node.get(key, null);
         } catch (IllegalStateException e) { // node removed
-            return DesktopToolkit.defaultToolkit();
+            return values;
         }
-        for (DesktopToolkit toolkit : DesktopToolkit.values()) {
-            if (toolkit.name().equals(stored)) {
-                return toolkit;
+        if (stored == null) {
+            return values;
+        }
+        for (String item : stored.split(",")) {
+            for (E constant : type.getEnumConstants()) {
+                if (constant.name().equals(item.strip())) {
+                    values.add(constant);
+                }
             }
         }
-        return DesktopToolkit.defaultToolkit();
+        return values;
     }
 
-    public void setDesktopToolkit(DesktopToolkit toolkit) {
-        Objects.requireNonNull(toolkit, "toolkit");
+    private void write(String key, Set<? extends Enum<?>> values, String what) {
+        Objects.requireNonNull(values, "values");
         try {
-            node.put(DESKTOP_TOOLKIT_KEY, toolkit.name());
+            node.put(key, values.stream().map(Enum::name).collect(Collectors.joining(",")));
             node.flush();
         } catch (BackingStoreException | IllegalStateException e) {
-            System.err.println("Nie udało się zapamiętać technologii części desktopowej: " + e);
-        }
-    }
-
-    /** The web backend framework chosen last time, or {@link BackendFramework#defaultFramework()} (FR-025). */
-    public BackendFramework backendFramework() {
-        String stored;
-        try {
-            stored = node.get(BACKEND_FRAMEWORK_KEY, null);
-        } catch (IllegalStateException e) { // node removed
-            return BackendFramework.defaultFramework();
-        }
-        for (BackendFramework framework : BackendFramework.values()) {
-            if (framework.name().equals(stored)) {
-                return framework;
-            }
-        }
-        return BackendFramework.defaultFramework();
-    }
-
-    public void setBackendFramework(BackendFramework framework) {
-        Objects.requireNonNull(framework, "framework");
-        try {
-            node.put(BACKEND_FRAMEWORK_KEY, framework.name());
-            node.flush();
-        } catch (BackingStoreException | IllegalStateException e) {
-            System.err.println("Nie udało się zapamiętać technologii części webowa backend: " + e);
+            System.err.println("Nie udało się zapamiętać " + what + ": " + e);
         }
     }
 }

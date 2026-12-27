@@ -7,11 +7,12 @@ import java.util.Optional;
 /**
  * One preparation step, described but not executed. Behaviour is attached later by {@link #kind()} and
  * {@link #part()}; {@link #toolkit()} is present only on the desktop project create step (FR-020) and
- * {@link #backend()} only on the web backend project create step (FR-025); {@link #id()} is the stable string form
- * (e.g. {@code project-create:console}).
+ * {@link #backend()} only on the web backend project create step (FR-025); {@link #variantFolder()} means the
+ * project goes to {@code <name>-<technology folder>} because several technologies are created at once (FR-025);
+ * {@link #id()} is the stable string form (e.g. {@code project-create:console}).
  */
 public record PreparationStep(StepKind kind, Optional<Inf04Part> part, Optional<DesktopToolkit> toolkit,
-                              Optional<BackendFramework> backend, String label) {
+                              Optional<BackendFramework> backend, boolean variantFolder, String label) {
 
     public static final PreparationStep MYSQL_CLEAN =
             new PreparationStep(StepKind.MYSQL_CLEAN, Optional.empty(), "Wyczyść bazy danych MySQL (poza systemowymi)");
@@ -41,6 +42,15 @@ public record PreparationStep(StepKind kind, Optional<Inf04Part> part, Optional<
             throw new IllegalArgumentException("Krok " + kind + part.map(p -> " (" + p + ")").orElse("") + " "
                     + (backendCreate ? "wymaga" : "nie przyjmuje") + " technologii backendu");
         }
+        if (variantFolder && toolkit.isEmpty() && backend.isEmpty()) {
+            throw new IllegalArgumentException("Krok " + kind + " bez technologii nie ma osobnego folderu");
+        }
+    }
+
+    /** A step in the part's own project folder. */
+    public PreparationStep(StepKind kind, Optional<Inf04Part> part, Optional<DesktopToolkit> toolkit,
+                           Optional<BackendFramework> backend, String label) {
+        this(kind, part, toolkit, backend, false, label);
     }
 
     /** A step without a backend framework. */
@@ -73,22 +83,40 @@ public record PreparationStep(StepKind kind, Optional<Inf04Part> part, Optional<
      * web backend part.
      */
     public static PreparationStep projectCreate(Inf04Part part, DesktopToolkit toolkit, BackendFramework backend) {
+        return projectCreate(part, toolkit, backend, false);
+    }
+
+    /**
+     * As {@link #projectCreate(Inf04Part, DesktopToolkit, BackendFramework)}; {@code variantFolder} puts the desktop
+     * or web backend project into {@code <name>-<technology folder>} (FR-025) and is ignored for the other parts.
+     */
+    public static PreparationStep projectCreate(Inf04Part part, DesktopToolkit toolkit, BackendFramework backend,
+                                                boolean variantFolder) {
         Objects.requireNonNull(toolkit, "toolkit");
         Objects.requireNonNull(backend, "backend");
         String label = "Utwórz projekt — część " + part.displayName();
         if (part == Inf04Part.DESKTOP) {
             return new PreparationStep(StepKind.PROJECT_CREATE, Optional.of(part), Optional.of(toolkit),
-                    label + " (" + toolkit.displayName() + ")");
+                    Optional.empty(), variantFolder, label + " (" + toolkit.displayName() + ")");
         }
         if (part == Inf04Part.WEB_BACKEND) {
             return new PreparationStep(StepKind.PROJECT_CREATE, Optional.of(part), Optional.empty(),
-                    Optional.of(backend), label + " (" + backend.displayName() + ")");
+                    Optional.of(backend), variantFolder, label + " (" + backend.displayName() + ")");
         }
         return new PreparationStep(StepKind.PROJECT_CREATE, Optional.of(part), label);
     }
 
-    /** Stable id: kind prefix plus {@code :<part>} for per-part steps; independent of the label and toolkit. */
+    /**
+     * Stable id: kind prefix plus {@code :<part>} for per-part steps and {@code :<technology folder>} for a step in a
+     * variant folder; otherwise independent of the label and technology.
+     */
     public String id() {
-        return kind.idPrefix() + part.map(p -> ":" + p.name().toLowerCase(Locale.ROOT)).orElse("");
+        return kind.idPrefix() + part.map(p -> ":" + p.name().toLowerCase(Locale.ROOT)).orElse("")
+                + (variantFolder ? ":" + technologyFolder().orElseThrow() : "");
+    }
+
+    /** Template subfolder of this step's toolkit or backend framework, if it has one. */
+    public Optional<String> technologyFolder() {
+        return toolkit.map(DesktopToolkit::folder).or(() -> backend.map(BackendFramework::folder));
     }
 }

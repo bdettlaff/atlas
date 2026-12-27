@@ -86,13 +86,13 @@ public final class ProjectCreateStep implements StepHandler {
         switch (part) {
             // Console (FR-017), mobile (FR-009) and web (FR-010) templates are self-contained projects copied unchanged
             case CONSOLE, MOBILE, WEB -> copyTemplate(part, paths.templates().resolve(part.templateFolder()),
-                    part.displayName(), paths);
+                    part.displayName(), false, paths);
             case DESKTOP -> {
                 // The desktop template has one subfolder per toolkit (FR-020)
                 DesktopToolkit toolkit = step.toolkit().orElseThrow(() -> new IllegalArgumentException(
                         "Krok " + step.kind() + " wymaga technologii"));
                 copyTemplate(part, paths.templates().resolve(part.templateFolder()).resolve(toolkit.folder()),
-                        part.displayName() + " (" + toolkit.displayName() + ")", paths);
+                        part.displayName() + " (" + toolkit.displayName() + ")", step.variantFolder(), paths);
             }
             case WEB_BACKEND -> {
                 // The backend template has one subfolder per framework (FR-025)
@@ -100,7 +100,7 @@ public final class ProjectCreateStep implements StepHandler {
                         "Krok " + step.kind() + " wymaga technologii backendu"));
                 Path project = copyTemplate(part,
                         paths.templates().resolve(part.templateFolder()).resolve(backend.folder()),
-                        part.displayName() + " (" + backend.displayName() + ")", paths);
+                        part.displayName() + " (" + backend.displayName() + ")", step.variantFolder(), paths);
                 if (backend == BackendFramework.DJANGO) {
                     django.create(project, paths.templates().resolve(DjangoEnvironment.WHEELS));
                 }
@@ -110,9 +110,11 @@ public final class ProjectCreateStep implements StepHandler {
 
     /**
      * Creates {@code <working>\<name>} as an exact copy of {@code template} and returns its checked real path;
-     * {@code label} names the template in messages (e.g. {@code desktopowa (Swing)}).
+     * {@code label} names the template in messages (e.g. {@code desktopowa (Swing)}); with {@code variantFolder}
+     * the folder is {@code <name>-<template folder name>} (several technologies at once, FR-025).
      */
-    private Path copyTemplate(Inf04Part part, Path template, String label, StationPaths paths) throws IOException {
+    private Path copyTemplate(Inf04Part part, Path template, String label, boolean variantFolder, StationPaths paths)
+            throws IOException {
         if (!Files.isDirectory(template)) {
             throw new IOException("Szablon części " + label + " nie istnieje (" + template + ")");
         }
@@ -120,10 +122,13 @@ public final class ProjectCreateStep implements StepHandler {
             throw new IOException("Szablon części " + label + " jest pusty (" + template + ")");
         }
 
-        String name = paths.names().forPart(part);
-        if (!ProjectNames.isValidName(name) || name.equalsIgnoreCase(BOOTSTRAP)) {
-            throw new IOException("Nieprawidłowa nazwa projektu „" + name + "” — nic nie utworzono");
+        String baseName = paths.names().forPart(part);
+        if (!ProjectNames.isValidName(baseName) || baseName.equalsIgnoreCase(BOOTSTRAP)) {
+            throw new IOException("Nieprawidłowa nazwa projektu „" + baseName + "” — nic nie utworzono");
         }
+        String name = variantFolder
+                ? ProjectNames.variantFolder(baseName, template.getFileName().toString())
+                : baseName;
 
         // FR-014 validates only the templates root; a link at the part's template could still point into working
         Path realTemplate;

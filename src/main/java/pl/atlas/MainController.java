@@ -61,8 +61,8 @@ public class MainController {
     private final UiPreferences uiPreferences;
     private final Map<Exam, RadioButton> examRadios = new EnumMap<>(Exam.class);
     private final Map<Inf04Part, CheckBox> partChecks = new EnumMap<>(Inf04Part.class);
-    private final Map<DesktopToolkit, RadioButton> toolkitRadios = new EnumMap<>(DesktopToolkit.class);
-    private final Map<BackendFramework, RadioButton> backendRadios = new EnumMap<>(BackendFramework.class);
+    private final Map<DesktopToolkit, CheckBox> toolkitChecks = new EnumMap<>(DesktopToolkit.class);
+    private final Map<BackendFramework, CheckBox> backendChecks = new EnumMap<>(BackendFramework.class);
     private final List<Label> statusLabels = new ArrayList<>();
     private final List<Label> reasonLabels = new ArrayList<>();
     private final BitSet finishedSteps = new BitSet();
@@ -89,21 +89,17 @@ public class MainController {
     @FXML
     private CheckBox webBackendCheck;
     @FXML
-    private ToggleGroup toolkitGroup;
-    @FXML
     private HBox toolkitBox;
     @FXML
-    private RadioButton javafxRadio;
+    private CheckBox javafxCheck;
     @FXML
-    private RadioButton swingRadio;
-    @FXML
-    private ToggleGroup backendGroup;
+    private CheckBox swingCheck;
     @FXML
     private HBox backendBox;
     @FXML
-    private RadioButton nodeRadio;
+    private CheckBox nodeCheck;
     @FXML
-    private RadioButton djangoRadio;
+    private CheckBox djangoCheck;
     @FXML
     private Label stepsHeader;
     @FXML
@@ -146,28 +142,30 @@ public class MainController {
             check.setSelected(defaults.contains(part));
             check.selectedProperty().addListener((obs, was, now) -> refresh());
         });
-        toolkitRadios.put(DesktopToolkit.JAVAFX, javafxRadio);
-        toolkitRadios.put(DesktopToolkit.SWING, swingRadio);
-        toolkitRadios.forEach((toolkit, radio) -> radio.setText(toolkit.displayName()));
-        // The last choice is remembered between runs (FR-021)
-        toolkitGroup.selectToggle(toolkitRadios.get(uiPreferences.desktopToolkit()));
-        toolkitGroup.selectedToggleProperty().addListener((obs, was, now) -> {
-            if (now != null) {
-                uiPreferences.setDesktopToolkit(selectedToolkit());
-            }
-            refresh();
+        toolkitChecks.put(DesktopToolkit.JAVAFX, javafxCheck);
+        toolkitChecks.put(DesktopToolkit.SWING, swingCheck);
+        // The last choice is remembered between runs (FR-021); several can be checked at once (FR-025)
+        Set<DesktopToolkit> toolkits = uiPreferences.desktopToolkits();
+        toolkitChecks.forEach((toolkit, check) -> {
+            check.setText(toolkit.displayName());
+            check.setSelected(toolkits.contains(toolkit));
+            check.selectedProperty().addListener((obs, was, now) -> {
+                uiPreferences.setDesktopToolkits(selectedToolkits());
+                refresh();
+            });
         });
         // The choice matters only for the desktop part (FR-020)
         toolkitBox.disableProperty().bind(desktopCheck.selectedProperty().not());
-        backendRadios.put(BackendFramework.NODE, nodeRadio);
-        backendRadios.put(BackendFramework.DJANGO, djangoRadio);
-        backendRadios.forEach((framework, radio) -> radio.setText(framework.displayName()));
-        backendGroup.selectToggle(backendRadios.get(uiPreferences.backendFramework()));
-        backendGroup.selectedToggleProperty().addListener((obs, was, now) -> {
-            if (now != null) {
-                uiPreferences.setBackendFramework(selectedBackend());
-            }
-            refresh();
+        backendChecks.put(BackendFramework.NODE, nodeCheck);
+        backendChecks.put(BackendFramework.DJANGO, djangoCheck);
+        Set<BackendFramework> backends = uiPreferences.backendFrameworks();
+        backendChecks.forEach((framework, check) -> {
+            check.setText(framework.displayName());
+            check.setSelected(backends.contains(framework));
+            check.selectedProperty().addListener((obs, was, now) -> {
+                uiPreferences.setBackendFrameworks(selectedBackends());
+                refresh();
+            });
         });
         // The choice matters only for the web backend part (FR-025)
         backendBox.disableProperty().bind(webBackendCheck.selectedProperty().not());
@@ -197,11 +195,12 @@ public class MainController {
             showMessage(NO_EXAM_MESSAGE);
         } else {
             Set<Inf04Part> parts = selectedParts();
-            Optional<String> error = PreparationPlanner.validate(exam.get(), parts);
+            Optional<String> error = PreparationPlanner.validate(exam.get(), parts, selectedToolkits(),
+                    selectedBackends());
             if (error.isPresent()) {
                 showMessage(error.get());
             } else {
-                currentPlan = PreparationPlanner.plan(exam.get(), parts, selectedToolkit(), selectedBackend());
+                currentPlan = PreparationPlanner.plan(exam.get(), parts, selectedToolkits(), selectedBackends());
                 renderSteps();
                 messageLabel.setText("");
                 setStepsHeaderShown(true);
@@ -281,8 +280,10 @@ public class MainController {
             // EnumSet iterates in Inf04Part declaration order.
             String parts = selectedParts().stream()
                     .map(part -> switch (part) {
-                        case DESKTOP -> part.displayName() + " (" + selectedToolkit().displayName() + ")";
-                        case WEB_BACKEND -> part.displayName() + " (" + selectedBackend().displayName() + ")";
+                        case DESKTOP -> part.displayName() + " (" + selectedToolkits().stream()
+                                .map(DesktopToolkit::displayName).collect(Collectors.joining(", ")) + ")";
+                        case WEB_BACKEND -> part.displayName() + " (" + selectedBackends().stream()
+                                .map(BackendFramework::displayName).collect(Collectors.joining(", ")) + ")";
                         default -> part.displayName();
                     })
                     .collect(Collectors.joining(", "));
@@ -378,8 +379,8 @@ public class MainController {
     private void setControlsDisabled(boolean disabled) {
         examRadios.values().forEach(radio -> radio.setDisable(disabled));
         partChecks.values().forEach(check -> check.setDisable(disabled));
-        toolkitRadios.values().forEach(radio -> radio.setDisable(disabled));
-        backendRadios.values().forEach(radio -> radio.setDisable(disabled));
+        toolkitChecks.values().forEach(check -> check.setDisable(disabled));
+        backendChecks.values().forEach(check -> check.setDisable(disabled));
         prepareButton.setDisable(disabled);
         settingsButton.setDisable(disabled);
     }
@@ -406,22 +407,24 @@ public class MainController {
                 .findFirst();
     }
 
-    private DesktopToolkit selectedToolkit() {
-        Toggle selected = toolkitGroup.getSelectedToggle();
-        return toolkitRadios.entrySet().stream()
-                .filter(entry -> entry.getValue() == selected)
-                .map(Map.Entry::getKey)
-                .findFirst()
-                .orElse(DesktopToolkit.defaultToolkit());
+    private Set<DesktopToolkit> selectedToolkits() {
+        Set<DesktopToolkit> toolkits = EnumSet.noneOf(DesktopToolkit.class);
+        toolkitChecks.forEach((toolkit, check) -> {
+            if (check.isSelected()) {
+                toolkits.add(toolkit);
+            }
+        });
+        return toolkits;
     }
 
-    private BackendFramework selectedBackend() {
-        Toggle selected = backendGroup.getSelectedToggle();
-        return backendRadios.entrySet().stream()
-                .filter(entry -> entry.getValue() == selected)
-                .map(Map.Entry::getKey)
-                .findFirst()
-                .orElse(BackendFramework.defaultFramework());
+    private Set<BackendFramework> selectedBackends() {
+        Set<BackendFramework> backends = EnumSet.noneOf(BackendFramework.class);
+        backendChecks.forEach((framework, check) -> {
+            if (check.isSelected()) {
+                backends.add(framework);
+            }
+        });
+        return backends;
     }
 
     private Set<Inf04Part> selectedParts() {

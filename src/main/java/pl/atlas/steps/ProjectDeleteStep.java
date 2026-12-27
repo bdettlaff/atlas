@@ -16,7 +16,9 @@ import pl.atlas.settings.StationPaths;
 
 /**
  * Deletes the project folder {@code <working>\<name>} of the step's INF.04 part (FR-007), with the name taken from
- * the validated snapshot (FR-013).
+ * the validated snapshot (FR-013), and for the desktop and web backend parts also every
+ * {@code <working>\<name>-<technology>} folder made when several technologies were created at once (FR-025), so a
+ * changed choice leaves no old project behind; each folder is handled as described below.
  * <p>
  * The name is re-checked against the syntax rule of {@link ProjectNames#isValidName} (and must not be
  * {@code bootstrap}) before it is resolved, so an empty, absolute or {@code ..} name can never widen the target.
@@ -51,10 +53,17 @@ public final class ProjectDeleteStep implements StepHandler {
         Objects.requireNonNull(paths, "paths");
         Inf04Part part = step.part().orElseThrow(() -> new IllegalArgumentException(
                 "Krok " + step.kind() + " wymaga części"));
-        String name = paths.names().forPart(part);
-        if (!ProjectNames.isValidName(name) || name.equalsIgnoreCase(BOOTSTRAP)) {
-            throw new IOException("Nieprawidłowa nazwa projektu „" + name + "” — nic nie usunięto");
+        String baseName = paths.names().forPart(part);
+        if (!ProjectNames.isValidName(baseName) || baseName.equalsIgnoreCase(BOOTSTRAP)) {
+            throw new IOException("Nieprawidłowa nazwa projektu „" + baseName + "” — nic nie usunięto");
         }
+        for (String name : paths.names().folders(part)) {
+            deleteProject(name, paths);
+        }
+    }
+
+    /** Deletes {@code <working>\<name>} and its {@code .atlas-nowy} leftover; {@code name} is a checked name. */
+    private static void deleteProject(String name, StationPaths paths) throws IOException {
         Path working = paths.working();
         String leftoverName = name + ProjectCreateStep.NEW_SUFFIX;
         if (!Files.exists(working.resolve(name), LinkOption.NOFOLLOW_LINKS)
