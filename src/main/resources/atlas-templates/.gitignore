@@ -1,0 +1,6 @@
+# Re-include the IntelliJ project files of the bundled templates (ignored at the repository root)
+!*.iml
+!.idea/
+!.idea/modules.xml
+!.idea/libraries/
+!.idea/libraries/**

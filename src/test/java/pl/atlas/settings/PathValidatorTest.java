@@ -496,4 +496,22 @@ class PathValidatorTest {
                 env.notEqualOrContain()::toString);
         assertTrue(env.profilesRoots().contains(Path.of("C:\\Users")), env.profilesRoots()::toString);
     }
+
+    @Test
+    void templatesLocationIgnoresMissingFolderButKeepsSafetyRules() {
+        Path missing = root.resolve("NoweSzablony");
+        assertEquals(List.of(), validator.validateTemplatesLocation(
+                new StationPaths(xampp, screenshots, missing, desktop)));
+        assertTrue(validator.validateTemplatesLocation(valid()).isEmpty());
+
+        assertContains(validator.validateTemplatesLocation(
+                        new StationPaths(xampp, screenshots, locations.windows(), desktop)),
+                "Folder szablonów: ścieżka systemowa (" + locations.windows() + ") jest niedozwolona");
+        assertContains(validator.validateTemplatesLocation(
+                        new StationPaths(xampp, screenshots, desktop.resolve("szablony"), desktop)),
+                "Folder szablonów nie może leżeć w folderze roboczym");
+        assertContains(validator.validateTemplatesLocation(
+                        new StationPaths(xampp, screenshots, Path.of("szablony"), desktop)),
+                "Folder szablonów: ścieżka musi być bezwzględna (szablony)");
+    }
 }

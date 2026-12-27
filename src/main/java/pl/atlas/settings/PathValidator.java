@@ -109,6 +109,25 @@ public final class PathValidator {
     }
 
     /**
+     * Empty when the templates folder may be created and filled (FR-022): the templates rules of {@link #validate}
+     * (absolute, no system location, no overlap with the other folders) without requiring the folder or its
+     * subfolders to exist; otherwise every violated rule as a Polish message.
+     */
+    public List<String> validateTemplatesLocation(StationPaths paths) {
+        Objects.requireNonNull(paths, "paths");
+        List<String> errors = new ArrayList<>();
+        Forms xampp = forms(paths.xampp());
+        Forms screenshots = forms(paths.screenshots());
+        Forms templates = forms(paths.templates());
+        Forms working = forms(paths.working());
+        checkField(errors, Field.TEMPLATES, paths.templates(), templates);
+        checkOverlap(errors, Field.XAMPP, xampp, Field.TEMPLATES, templates, true);
+        checkOverlap(errors, Field.TEMPLATES, templates, Field.SCREENSHOTS, screenshots, true);
+        checkOverlap(errors, Field.TEMPLATES, templates, Field.WORKING, working, true);
+        return List.copyOf(new LinkedHashSet<>(errors));
+    }
+
+    /**
      * Project name rules, per part in {@link Inf04Part} order: required; allowed characters (Windows reserved
      * device names included); unique ignoring case; not {@code bootstrap}; {@code <working>\<name>} must neither
      * equal, contain nor lie inside XAMPP, screenshots or templates (text and canonical forms, like the folder
