@@ -1,0 +1,5 @@
+- plan · How to verify each project type → compile/build with station tools into temp output (javac, Gradle on a temp copy, vite --outDir temp, require check, manage.py check) — proves offline build, leaves the project untouched
+- plan · Option → checkbox on by default, remembered (Android adds 1–2 min)
+- plan · JVM for Gradle and javac → Atlas's own full JDK 21 (always present)
+- plan · Android SDK location → env vars, Android Studio config, default folder
+- plan-review · F1 daemon → --no-daemon + temp copy; F2/F3 → accept, verify in real run
