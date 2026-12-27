@@ -117,4 +117,4 @@ The teacher must not prepare anything. The Android offline bundle becomes part o
 
 #### Manual
 
-- [ ] 2.3 Atlas.exe on a fresh templates folder, internet off: templates created, mobile project runs
+- [x] 2.3 Atlas.exe on a fresh templates folder, internet off: templates created, mobile project runs — manual OK
