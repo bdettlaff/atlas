@@ -2,7 +2,16 @@
 
 Aplikacja desktopowa (Java 21, JavaFX) do przygotowania stanowiska egzaminacyjnego, chroniona PIN-em.
 
-## Uruchomienie
+## Instalacja na stanowisku
+
+Gotowy program to folder `target\dist\Atlas` (ok. 480 MB), który tworzy `mvn package`. W środku są `Atlas.exe`, pełne JDK 21 i wszystkie szablony, w tym paczka offline Androida. Na stanowisku nie trzeba instalować Javy ani mieć internetu.
+
+1. Skopiuj cały folder `Atlas` na stanowisko, np. do `C:\Atlas`, i zostaw go tam na stałe. IntelliJ używa jego folderu `runtime` jako JDK „21”.
+2. Uruchom `Atlas.exe` (raz, bez dwuklików). Pierwszy start trwa do minuty: Atlas tworzy folder szablonów (domyślnie `C:\AtlasSzablony`) i kopiuje do niego wszystkie szablony. Jeśli coś się nie uda, pokaże okno z listą problemów.
+
+Na stanowisku muszą już być: Android Studio z Android SDK i emulatorem API 36, Node.js ≥ 20.19, IntelliJ IDEA i XAMPP.
+
+## Uruchomienie (programista)
 
 ```
 mvn javafx:run

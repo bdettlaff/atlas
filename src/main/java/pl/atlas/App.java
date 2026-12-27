@@ -29,6 +29,7 @@ import pl.atlas.steps.ScreenshotsCleanStep;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -64,7 +65,7 @@ public class App extends Application {
         settingsStore = SettingsStore.createDefault();
         pathValidator = new PathValidator(systemLocations);
         uiPreferences = UiPreferences.createDefault();
-        installBundledTemplates();
+        List<String> templateProblems = installBundledTemplates();
         String first = securityStore.state() == SecurityState.FIRST_RUN ? "setup" : "lock";
         scene = new Scene(loadFXML(first), 640, 480);
         stage.setTitle("Atlas");
@@ -80,33 +81,43 @@ public class App extends Application {
             }
         });
         stage.show();
+        if (!templateProblems.isEmpty()) {
+            // Atlas.exe has no console, so stderr alone would hide these on a station
+            Alert alert = new Alert(Alert.AlertType.WARNING, String.join("\n", templateProblems));
+            alert.setHeaderText("Problemy z instalacją szablonów");
+            alert.initOwner(stage);
+            alert.showAndWait();
+        }
     }
 
     /**
      * Puts the templates shipped with Atlas into the templates folder where they are missing (FR-022). Only a folder
-     * that passes the templates rules is touched; any problem is reported on stderr and the start continues — the
-     * settings check and the preparation steps show what is still wrong.
+     * that passes the templates rules is touched; any problem is reported on stderr, returned for the start dialog
+     * (FR-024) and the start continues — the settings check and the preparation steps show what is still wrong.
      */
-    private static void installBundledTemplates() {
+    private static List<String> installBundledTemplates() {
+        List<String> problems = new ArrayList<>();
         LoadResult settings = settingsStore.load();
         if (!settings.isOk()) {
-            return;
+            return problems;
         }
         StationPaths paths = settings.paths().get();
-        List<String> problems = pathValidator.validateTemplatesLocation(paths);
-        if (!problems.isEmpty()) {
-            System.err.println("Szablony nie zostały zainstalowane: " + String.join("; ", problems));
-            return;
-        }
-        try {
-            BundledTemplates.Result result = BundledTemplates.fromClasspath().install(paths.templates());
-            if (!result.installed().isEmpty()) {
-                System.err.println("Zainstalowano szablony: " + String.join(", ", result.installed()));
+        List<String> locationProblems = pathValidator.validateTemplatesLocation(paths);
+        if (!locationProblems.isEmpty()) {
+            problems.add("Szablony nie zostały zainstalowane: " + String.join("; ", locationProblems));
+        } else {
+            try {
+                BundledTemplates.Result result = BundledTemplates.fromClasspath().install(paths.templates());
+                if (!result.installed().isEmpty()) {
+                    System.err.println("Zainstalowano szablony: " + String.join(", ", result.installed()));
+                }
+                problems.addAll(result.errors());
+            } catch (IOException | RuntimeException e) {
+                problems.add("Nie udało się zainstalować szablonów: " + e);
             }
-            result.errors().forEach(System.err::println);
-        } catch (IOException | RuntimeException e) {
-            System.err.println("Nie udało się zainstalować szablonów: " + e);
         }
+        problems.forEach(System.err::println);
+        return problems;
     }
 
     static void setRoot(String fxml) throws IOException {

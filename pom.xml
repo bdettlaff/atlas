@@ -68,6 +68,15 @@
                 <version>3.6.1</version>
             </plugin>
             <plugin>
+                <!-- The jar must hold every indexed template file, dotfiles like .gitignore included (FR-024) -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <configuration>
+                    <addDefaultExcludes>false</addDefaultExcludes>
+                </configuration>
+            </plugin>
+            <plugin>
                 <!-- The bundled JavaFX template (FR-022) needs the Windows JavaFX jars in its lib folder;
                      copied at build time so no binaries live in git -->
                 <groupId>org.apache.maven.plugins</groupId>
@@ -250,6 +259,53 @@
                                 </pathconvert>
                                 <echo file="${templates.dir}/index.txt" encoding="UTF-8"
                                       message="${templates.list}${line.separator}"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- Ready app folder for stations (FR-024): target/dist/Atlas with Atlas.exe, Maven's JDK as
+                             runtime (FR-019: a full JDK 21, registered in IntelliJ) and every bundled template inside
+                             the Atlas jar. jpackage wants one module folder and refuses an existing destination. -->
+                        <id>dist-app-image</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <fail message="Folder aplikacji wymaga pełnego JDK 21 (javac, jpackage) jako JAVA_HOME: ${java.home}">
+                                    <condition>
+                                        <not>
+                                            <and>
+                                                <available file="${java.home}/bin/javac.exe"/>
+                                                <available file="${java.home}/bin/jpackage.exe"/>
+                                                <equals arg1="${java.specification.version}" arg2="21"/>
+                                            </and>
+                                        </not>
+                                    </condition>
+                                </fail>
+                                <delete dir="${project.build.directory}/dist"/>
+                                <delete dir="${project.build.directory}/dist-mods"/>
+                                <copy todir="${project.build.directory}/dist-mods">
+                                    <fileset dir="${templates.dir}/desktopowa/javafx/lib" includes="*.jar"/>
+                                    <fileset file="${project.build.directory}/${project.build.finalName}.jar"/>
+                                </copy>
+                                <exec executable="${java.home}/bin/jpackage.exe" failonerror="true">
+                                    <arg value="--type"/>
+                                    <arg value="app-image"/>
+                                    <arg value="--name"/>
+                                    <arg value="Atlas"/>
+                                    <arg value="--app-version"/>
+                                    <arg value="1.0.0"/>
+                                    <arg value="--dest"/>
+                                    <arg file="${project.build.directory}/dist"/>
+                                    <arg value="--runtime-image"/>
+                                    <arg file="${java.home}"/>
+                                    <arg value="--module-path"/>
+                                    <arg file="${project.build.directory}/dist-mods"/>
+                                    <arg value="--module"/>
+                                    <arg value="pl.atlas/pl.atlas.App"/>
+                                </exec>
                             </target>
                         </configuration>
                     </execution>

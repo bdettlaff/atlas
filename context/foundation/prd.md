@@ -132,7 +132,7 @@ Zmiana PIN-u: zalogowany nauczyciel może zmienić PIN wyłącznie po podaniu do
 
 - Brak zdalnego sterowania salą — przygotowanie wyłącznie lokalnie, stanowisko po stanowisku; brak obsługi wielu komputerów z jednego miejsca przez sieć.
 - Brak zbierania i archiwizacji prac zdających — screeny, projekty i bazy są zabezpieczane osobno, przed użyciem aplikacji.
-- Brak instalowania środowiska — Android Studio, Android SDK, XAMPP, Node i IntelliJ IDEA muszą już być na stanowisku. JDK 21 jest dostarczany razem z aplikacją (instalator używa pełnego JDK 21 jako środowiska uruchomieniowego; zmiana 2026-12-25, FR-019).
+- Brak instalowania środowiska — Android Studio, Android SDK, XAMPP, Node i IntelliJ IDEA muszą już być na stanowisku. JDK 21 jest dostarczany razem z aplikacją (instalator używa pełnego JDK 21 jako środowiska uruchomieniowego; zmiana 2026-12-25, FR-019). Aplikacja jest dostarczana jako gotowy folder (jpackage app image: `Atlas.exe` + pełne JDK 21 + wszystkie szablony z paczką offline Androida), kopiowany na stanowisko — bez instalatora MSI i bez żadnych przygotowań (FR-024, 2026-12-27).
 - Brak innych egzaminów niż INF.03 i INF.04 — w v1 nie ma definiowania własnych profili egzaminów.
 
 ## Open Questions
