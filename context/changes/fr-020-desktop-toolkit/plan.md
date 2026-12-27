@@ -186,6 +186,6 @@ The JavaFX template moves from `desktopowa\` to `desktopowa\javafx\`; a station 
 
 #### Manual
 
-- [ ] 2.3 Desktop unchecked: row disabled; checked: JavaFX default, label "(JavaFX)"
-- [ ] 2.4 Swing: create OK; Desktop\desktop runs a Swing window
-- [ ] 2.5 JavaFX: create OK; Desktop\desktop runs the JavaFX window
+- [x] 2.3 Desktop unchecked: row disabled; checked: JavaFX default, label "(JavaFX)" — 92f4bda
+- [x] 2.4 Swing: create OK; Desktop\desktop runs a Swing window — 92f4bda
+- [x] 2.5 JavaFX: create OK; Desktop\desktop runs the JavaFX window — 92f4bda
