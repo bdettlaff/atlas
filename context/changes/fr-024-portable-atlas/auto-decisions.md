@@ -1,0 +1,5 @@
+- plan · How Atlas reaches stations → jpackage app image, a portable folder (no WiX on this machine; copy-and-run matches "dowolny komputer")
+- plan · Where the Android bundle lives → tracked in git (user: "dodaj ją do aplikacji", nothing to prepare)
+- plan · Gradle zip over GitHub's 100 MB limit → two parts joined and SHA-256-checked at build (keeps the remote pushable)
+- plan-review · F1 install problems invisible without console → show them in a warning dialog (cheap, makes station failures visible)
+- plan-review · F2 double start / F3 repo growth → accept and document (end state stays consistent; bundle must ship)
