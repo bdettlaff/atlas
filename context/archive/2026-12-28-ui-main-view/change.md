@@ -1,10 +1,10 @@
 ---
 change_id: ui-main-view
 title: Atlas look — design tokens (atlas.css) and the main preparation screen
-status: impl_reviewed
+status: archived
 created: 2026-12-28
 updated: 2026-12-28
-archived_at: null
+archived_at: 2026-12-27T23:32:17Z
 ---
 
 ## Notes
