@@ -3,3 +3,4 @@
 - plan · Gradle zip over GitHub's 100 MB limit → two parts joined and SHA-256-checked at build (keeps the remote pushable)
 - plan-review · F1 install problems invisible without console → show them in a warning dialog (cheap, makes station failures visible)
 - plan-review · F2 double start / F3 repo growth → accept and document (end state stays consistent; bundle must ship)
+- impl-review · F1 jar default excludes / F2 jar-vs-index guard → fix now (station install was broken; guard makes it a build failure)

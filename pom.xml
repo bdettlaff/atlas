@@ -284,6 +284,25 @@
                                         </not>
                                     </condition>
                                 </fail>
+                                <!-- Every indexed template file must be in the jar (tests read target/classes) -->
+                                <resourcecount property="templates.indexed">
+                                    <tokens>
+                                        <file file="${templates.dir}/index.txt"/>
+                                        <linetokenizer/>
+                                    </tokens>
+                                </resourcecount>
+                                <resourcecount property="templates.jarred">
+                                    <zipfileset src="${project.build.directory}/${project.build.finalName}.jar"
+                                                includes="atlas-templates/**" defaultexcludes="no"
+                                                excludes="atlas-templates/index.txt,atlas-templates/.gitignore"/>
+                                </resourcecount>
+                                <fail message="Jar Atlasa ma ${templates.jarred} plików szablonów, a indeks ${templates.indexed}">
+                                    <condition>
+                                        <not>
+                                            <equals arg1="${templates.jarred}" arg2="${templates.indexed}"/>
+                                        </not>
+                                    </condition>
+                                </fail>
                                 <delete dir="${project.build.directory}/dist"/>
                                 <delete dir="${project.build.directory}/dist-mods"/>
                                 <copy todir="${project.build.directory}/dist-mods">

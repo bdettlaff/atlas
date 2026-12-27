@@ -104,16 +104,16 @@ The teacher must not prepare anything. The Android offline bundle becomes part o
 
 #### Automated
 
-- [ ] 1.1 Unit tests pass with the joined Gradle zip
-- [ ] 1.2 Bundle tracked, nothing ignored, no file over 100 MB
-- [ ] 1.3 Corrupted part fails the build
+- [x] 1.1 Unit tests pass with the joined Gradle zip — cb3c5fe
+- [x] 1.2 Bundle tracked, nothing ignored, no file over 100 MB — cb3c5fe
+- [x] 1.3 Corrupted part fails the build — cb3c5fe
 
 ### Phase 2: Ready app folder (jpackage app image)
 
 #### Automated
 
-- [ ] 2.1 `mvn package` produces the app folder with full JDK runtime
-- [ ] 2.2 Station simulation from the app folder builds Android offline
+- [x] 2.1 `mvn package` produces the app folder with full JDK runtime — 67e71ad
+- [x] 2.2 Station simulation from the app folder builds Android offline — 67e71ad
 
 #### Manual
 

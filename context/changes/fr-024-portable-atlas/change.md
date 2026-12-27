@@ -1,7 +1,7 @@
 ---
 change_id: fr-024-portable-atlas
 title: Ship Atlas as a ready app folder with everything inside (Android offline bundle in the repo, jpackage app image)
-status: planned
+status: impl_reviewed
 created: 2026-12-27
 updated: 2026-12-27
 archived_at: null
