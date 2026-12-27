@@ -73,4 +73,4 @@ See `research.md` → Charges 1–5. No stylesheet, Modena defaults, 9 inline li
 ### Phase 3: States
 
 - [x] 3.1 Kitchen sink shows all seven states — 218b1e9
-- [ ] 3.2 Manual check in Atlas.exe
+- [x] 3.2 Manual check in Atlas.exe — manual OK
