@@ -9,7 +9,8 @@ public enum StepKind {
     BOOTSTRAP_RECREATE("bootstrap-recreate", false),
     IDE_JDK_SETUP("intellij-jdk", false),
     PROJECT_DELETE("project-delete", true),
-    PROJECT_CREATE("project-create", true);
+    PROJECT_CREATE("project-create", true),
+    PROJECT_VERIFY("project-verify", true);
 
     private final String idPrefix;
     private final boolean perPart;

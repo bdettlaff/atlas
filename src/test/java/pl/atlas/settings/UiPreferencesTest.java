@@ -82,4 +82,11 @@ class UiPreferencesTest {
         prefs.setDesktopToolkits(Set.of(DesktopToolkit.SWING));
         assertEquals(Set.of(DesktopToolkit.JAVAFX), prefs.desktopToolkits());
     }
+
+    @Test
+    void buildVerificationIsOnUntilTurnedOff() {
+        assertEquals(true, new UiPreferences(node).verifyBuilds());
+        new UiPreferences(node).setVerifyBuilds(false);
+        assertEquals(false, new UiPreferences(node).verifyBuilds());
+    }
 }

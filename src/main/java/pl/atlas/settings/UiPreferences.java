@@ -19,6 +19,7 @@ public class UiPreferences {
 
     private static final String DESKTOP_TOOLKIT_KEY = "desktop.toolkit";
     private static final String BACKEND_FRAMEWORK_KEY = "web.backend";
+    private static final String VERIFY_BUILDS_KEY = "verify.builds";
 
     private final Preferences node;
 
@@ -49,6 +50,24 @@ public class UiPreferences {
 
     public void setBackendFrameworks(Set<BackendFramework> frameworks) {
         write(BACKEND_FRAMEWORK_KEY, frameworks, "technologii części webowa backend");
+    }
+
+    /** Whether created projects are verified to build (FR-011); on unless turned off. */
+    public boolean verifyBuilds() {
+        try {
+            return node.getBoolean(VERIFY_BUILDS_KEY, true);
+        } catch (IllegalStateException e) { // node removed
+            return true;
+        }
+    }
+
+    public void setVerifyBuilds(boolean verify) {
+        try {
+            node.putBoolean(VERIFY_BUILDS_KEY, verify);
+            node.flush();
+        } catch (BackingStoreException | IllegalStateException e) {
+            System.err.println("Nie udało się zapamiętać sprawdzania buildów: " + e);
+        }
     }
 
     /** The constants stored under {@code key} as a comma list (an old single value too); unknown ones are skipped. */

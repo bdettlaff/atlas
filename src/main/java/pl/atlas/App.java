@@ -25,6 +25,7 @@ import pl.atlas.steps.IntellijJdkStep;
 import pl.atlas.steps.MysqlCleanStep;
 import pl.atlas.steps.ProjectCreateStep;
 import pl.atlas.steps.ProjectDeleteStep;
+import pl.atlas.steps.ProjectVerifyStep;
 import pl.atlas.steps.ScreenshotsCleanStep;
 
 import java.io.IOException;
@@ -58,6 +59,7 @@ public class App extends Application {
                 StepKind.IDE_JDK_SETUP, new IntellijJdkStep(),
                 StepKind.PROJECT_DELETE, new ProjectDeleteStep(),
                 StepKind.PROJECT_CREATE, new ProjectCreateStep(),
+                StepKind.PROJECT_VERIFY, new ProjectVerifyStep(),
                 StepKind.SCREENSHOTS_CLEAN, new ScreenshotsCleanStep(),
                 StepKind.BOOTSTRAP_RECREATE, new BootstrapStep()));
         preparationRunning = new SimpleBooleanProperty(false);

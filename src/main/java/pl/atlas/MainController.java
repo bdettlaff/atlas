@@ -101,6 +101,8 @@ public class MainController {
     @FXML
     private CheckBox djangoCheck;
     @FXML
+    private CheckBox verifyCheck;
+    @FXML
     private Label stepsHeader;
     @FXML
     private VBox stepsBox;
@@ -169,6 +171,12 @@ public class MainController {
         });
         // The choice matters only for the web backend part (FR-025)
         backendBox.disableProperty().bind(webBackendCheck.selectedProperty().not());
+        // Build verification of the created projects (FR-011), remembered like the technologies
+        verifyCheck.setSelected(uiPreferences.verifyBuilds());
+        verifyCheck.selectedProperty().addListener((obs, was, now) -> {
+            uiPreferences.setVerifyBuilds(now);
+            refresh();
+        });
         examGroup.selectToggle(null);
         examGroup.selectedToggleProperty().addListener((obs, was, now) -> refresh());
         // Validated once when the screen opens and again before a run — not on every click (file I/O may block).
@@ -200,7 +208,8 @@ public class MainController {
             if (error.isPresent()) {
                 showMessage(error.get());
             } else {
-                currentPlan = PreparationPlanner.plan(exam.get(), parts, selectedToolkits(), selectedBackends());
+                currentPlan = PreparationPlanner.plan(exam.get(), parts, selectedToolkits(), selectedBackends(),
+                        verifyCheck.isSelected());
                 renderSteps();
                 messageLabel.setText("");
                 setStepsHeaderShown(true);
@@ -381,6 +390,7 @@ public class MainController {
         partChecks.values().forEach(check -> check.setDisable(disabled));
         toolkitChecks.values().forEach(check -> check.setDisable(disabled));
         backendChecks.values().forEach(check -> check.setDisable(disabled));
+        verifyCheck.setDisable(disabled);
         prepareButton.setDisable(disabled);
         settingsButton.setDisable(disabled);
     }

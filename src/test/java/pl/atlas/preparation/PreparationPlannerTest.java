@@ -291,4 +291,26 @@ class PreparationPlannerTest {
         assertEquals(List.of("javafx", "swing"), Inf04Part.DESKTOP.variantFolders());
         assertEquals(List.of(), Inf04Part.MOBILE.variantFolders());
     }
+
+    @Test
+    void verifyStepFollowsEachCreateStep() {
+        List<PreparationStep> steps = PreparationPlanner.plan(Exam.INF_04,
+                EnumSet.of(Inf04Part.MOBILE, Inf04Part.WEB_BACKEND), Set.of(DesktopToolkit.JAVAFX),
+                EnumSet.allOf(BackendFramework.class), true);
+
+        assertEquals(List.of("project-delete:mobile", "project-create:mobile", "project-verify:mobile",
+                "project-delete:web_backend", "project-create:web_backend:node", "project-verify:web_backend:node",
+                "project-create:web_backend:django", "project-verify:web_backend:django"),
+                steps.stream().skip(3).map(PreparationStep::id).toList());
+        PreparationStep verify = steps.get(steps.size() - 1);
+        assertEquals("Sprawdź build — część webowa backend (Django)", verify.label());
+        assertEquals(Optional.of(BackendFramework.DJANGO), verify.backend());
+        assertTrue(verify.variantFolder());
+        assertEquals(PreparationPlanner.plan(Exam.INF_04, Set.of(Inf04Part.MOBILE)).size() + 1,
+                PreparationPlanner.plan(Exam.INF_04, Set.of(Inf04Part.MOBILE), Set.of(DesktopToolkit.JAVAFX),
+                        Set.of(BackendFramework.NODE), true).size());
+        assertThrows(IllegalArgumentException.class, () -> PreparationStep.projectVerify(steps.get(3)));
+        assertThrows(IllegalArgumentException.class, () -> new PreparationStep(StepKind.PROJECT_VERIFY,
+                Optional.of(Inf04Part.DESKTOP), "x"));
+    }
 }

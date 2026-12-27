@@ -49,6 +49,7 @@
                   <CheckBox fx:id="djangoCheck" text="Django" />
                </children>
             </HBox>
+            <CheckBox fx:id="verifyCheck" text="Sprawdź, czy projekty się budują (offline)" />
          </children>
       </VBox>
       <Label fx:id="settingsLabel" wrapText="true" style="-fx-text-fill: #b00020;" />

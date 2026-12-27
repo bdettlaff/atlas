@@ -88,6 +88,17 @@ public final class PreparationPlanner {
      */
     public static List<PreparationStep> plan(Exam exam, Set<Inf04Part> parts, Set<DesktopToolkit> toolkits,
                                              Set<BackendFramework> backends) {
+        return plan(exam, parts, toolkits, backends, false);
+    }
+
+    /**
+     * As {@link #plan(Exam, Set, Set, Set)}; with {@code verify} each create step is followed by the verify step of
+     * its project (FR-011).
+     *
+     * @throws IllegalArgumentException when {@link #validate} reports an error
+     */
+    public static List<PreparationStep> plan(Exam exam, Set<Inf04Part> parts, Set<DesktopToolkit> toolkits,
+                                             Set<BackendFramework> backends, boolean verify) {
         validate(exam, parts, toolkits, backends).ifPresent(message -> {
             throw new IllegalArgumentException(message);
         });
@@ -105,22 +116,29 @@ public final class PreparationPlanner {
                     continue;
                 }
                 steps.add(PreparationStep.projectDelete(part));
+                List<PreparationStep> creates = new ArrayList<>();
                 switch (part) {
                     case DESKTOP -> {
                         Set<DesktopToolkit> chosen = EnumSet.copyOf(toolkits);
                         for (DesktopToolkit toolkit : chosen) {
-                            steps.add(PreparationStep.projectCreate(part, toolkit,
+                            creates.add(PreparationStep.projectCreate(part, toolkit,
                                     BackendFramework.defaultFramework(), chosen.size() > 1));
                         }
                     }
                     case WEB_BACKEND -> {
                         Set<BackendFramework> chosen = EnumSet.copyOf(backends);
                         for (BackendFramework backend : chosen) {
-                            steps.add(PreparationStep.projectCreate(part, DesktopToolkit.defaultToolkit(), backend,
-                                    chosen.size() > 1));
+                            creates.add(PreparationStep.projectCreate(part, DesktopToolkit.defaultToolkit(),
+                                    backend, chosen.size() > 1));
                         }
                     }
-                    default -> steps.add(PreparationStep.projectCreate(part));
+                    default -> creates.add(PreparationStep.projectCreate(part));
+                }
+                for (PreparationStep create : creates) {
+                    steps.add(create);
+                    if (verify) {
+                        steps.add(PreparationStep.projectVerify(create));
+                    }
                 }
             }
         }

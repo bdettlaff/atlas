@@ -9,6 +9,8 @@ Gotowy program to folder `target\dist\Atlas` (ok. 480 MB), który tworzy `mvn pa
 1. Skopiuj cały folder `Atlas` na stanowisko, np. do `C:\Atlas`, i zostaw go tam na stałe. IntelliJ używa jego folderu `runtime` jako JDK „21”.
 2. Uruchom `Atlas.exe` (raz, bez dwuklików). Pierwszy start trwa do minuty: Atlas tworzy folder szablonów (domyślnie `C:\AtlasSzablony`) i kopiuje do niego wszystkie szablony. Jeśli coś się nie uda, pokaże okno z listą problemów.
 
+Opcja „Sprawdź, czy projekty się budują” (domyślnie włączona) po utworzeniu każdego projektu buduje go offline narzędziami stanowiska, bez zmian w projekcie. Build Androida trwa 1–2 minuty, a za pierwszym razem rozpakowuje Gradle do `%USERPROFILE%\.gradle` (to samo zrobiłby pierwszy sync Android Studio).
+
 Na stanowisku muszą już być: Android Studio z Android SDK i emulatorem API 36, Node.js ≥ 20.19, Python ≥ 3.10 (dla backendu Django), IntelliJ IDEA i XAMPP.
 
 ## Uruchomienie (programista)

@@ -32,12 +32,14 @@ public record PreparationStep(StepKind kind, Optional<Inf04Part> part, Optional<
         if (kind.perPart() != part.isPresent()) {
             throw new IllegalArgumentException("Krok " + kind + " " + (kind.perPart() ? "wymaga" : "nie przyjmuje") + " części");
         }
-        boolean desktopCreate = kind == StepKind.PROJECT_CREATE && part.orElse(null) == Inf04Part.DESKTOP;
+        // A verify step (FR-011) names the same project as its create step, technology included
+        boolean projectStep = kind == StepKind.PROJECT_CREATE || kind == StepKind.PROJECT_VERIFY;
+        boolean desktopCreate = projectStep && part.orElse(null) == Inf04Part.DESKTOP;
         if (desktopCreate != toolkit.isPresent()) {
             throw new IllegalArgumentException("Krok " + kind + part.map(p -> " (" + p + ")").orElse("") + " "
                     + (desktopCreate ? "wymaga" : "nie przyjmuje") + " technologii");
         }
-        boolean backendCreate = kind == StepKind.PROJECT_CREATE && part.orElse(null) == Inf04Part.WEB_BACKEND;
+        boolean backendCreate = projectStep && part.orElse(null) == Inf04Part.WEB_BACKEND;
         if (backendCreate != backend.isPresent()) {
             throw new IllegalArgumentException("Krok " + kind + part.map(p -> " (" + p + ")").orElse("") + " "
                     + (backendCreate ? "wymaga" : "nie przyjmuje") + " technologii backendu");
@@ -104,6 +106,15 @@ public record PreparationStep(StepKind kind, Optional<Inf04Part> part, Optional<
                     Optional.of(backend), variantFolder, label + " (" + backend.displayName() + ")");
         }
         return new PreparationStep(StepKind.PROJECT_CREATE, Optional.of(part), label);
+    }
+
+    /** Verify step (FR-011) of the project {@code create} makes: same part, technology and folder. */
+    public static PreparationStep projectVerify(PreparationStep create) {
+        if (create.kind() != StepKind.PROJECT_CREATE) {
+            throw new IllegalArgumentException("Krok " + create.kind() + " nie tworzy projektu");
+        }
+        return new PreparationStep(StepKind.PROJECT_VERIFY, create.part(), create.toolkit(), create.backend(),
+                create.variantFolder(), "Sprawdź build" + create.label().substring("Utwórz projekt".length()));
     }
 
     /**

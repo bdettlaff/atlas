@@ -98,6 +98,7 @@ Cel: jedno kliknięcie na stanowisku i przygotowanie szybsze niż ręczna konfig
 ### Wynik
 - FR-011: Nauczyciel może zobaczyć potwierdzenie, że utworzone projekty budują się offline. Priority: must-have
   > Socrates: Counter-argument considered: "build Gradle + start projektu React mogą przekroczyć 5 minut i zostawić pliki build." Resolution: kept; weryfikacja nie wlicza się do limitu 5 minut (limit zniesiony 2026-11-25).
+  > Ustalenia (2026-12-28): po każdym kroku „Utwórz projekt” krok „Sprawdź build” (opcja na ekranie głównym, domyślnie włączona, zapamiętywana): Java — `javac` z JDK Atlasa do folderu tymczasowego (JavaFX z `lib`), Android — Gradle `--offline` na kopii w folderze tymczasowym (SDK z `ANDROID_HOME` lub ustawień Android Studio), React — `vite build` do folderu tymczasowego, Node.js — załadowanie Express, Underscore.js i sqlite3, Django — `manage.py check`. Projekt ucznia pozostaje nietknięty; błąd pokazuje pierwszy błąd kompilatora lub przyczynę.
 - FR-012: Nauczyciel może zobaczyć raport kroków (OK / błąd z przyczyną). Priority: must-have
   > Socrates: Counter-argument considered: "raport tylko na ekranie znika po zamknięciu." Resolution: kept; wystarczy na ekranie.
 
