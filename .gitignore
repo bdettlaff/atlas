@@ -37,3 +37,5 @@ build/
 
 ### Mac OS ###
 .DS_Store
+### Atlas offline bundles (tools/prepare_android_offline.py) ###
+offline/

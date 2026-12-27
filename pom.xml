@@ -163,6 +163,22 @@
                 </configuration>
                 <executions>
                     <execution>
+                        <!-- Offline Android bundle (FR-009) made once by tools/prepare_android_offline.py -->
+                        <id>android-offline-template</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${templates.dir}/android-offline</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}/offline/android</directory>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>bootstrap-template</id>
                         <phase>process-resources</phase>
                         <goals>
@@ -185,6 +201,24 @@
                 <artifactId>maven-antrun-plugin</artifactId>
                 <version>3.1.0</version>
                 <executions>
+                    <execution>
+                        <id>android-offline-check</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <fail message="Brak paczki offline Androida (offline/android). Uruchom raz: py tools\prepare_android_offline.py">
+                                    <condition>
+                                        <not>
+                                            <available file="${project.basedir}/offline/android/gradle-8.13-bin.zip"/>
+                                        </not>
+                                    </condition>
+                                </fail>
+                            </target>
+                        </configuration>
+                    </execution>
                     <execution>
                         <id>templates-index</id>
                         <phase>process-classes</phase>

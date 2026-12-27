@@ -23,6 +23,10 @@ import pl.atlas.settings.StationPaths;
  * puts every bundled template into the templates folder where it is missing or holds no regular file, and creates
  * the template subfolders the settings require; a template with any file is the teacher's and is never touched.
  * <p>
+ * Stations have no internet at all, so the Android template builds from {@code android-offline} (a local Maven
+ * repository and the Gradle distribution, made by {@code tools/prepare_android_offline.py}): when {@code mobilna} is
+ * written, its placeholders are replaced with the {@code file:} URIs of that bundle in this templates folder.
+ * <p>
  * The caller checks the templates path against the settings rules first. Nothing is written through a link: a root,
  * subfolder or template that is a link is reported and skipped. A template is written into {@code <name>.atlas-nowy}
  * and then moved into place, so an interrupted run leaves only that sibling, which the next run deletes first.
@@ -30,10 +34,21 @@ import pl.atlas.settings.StationPaths;
 public final class BundledTemplates {
 
     /** Templates installed as a whole, relative to the templates folder. */
-    static final List<String> UNITS =
-            List.of("konsolowa", "desktopowa/javafx", "desktopowa/swing", "mobilna", "webowa", "bootstrap");
+    static final List<String> UNITS = List.of("konsolowa", "desktopowa/javafx", "desktopowa/swing", "android-offline",
+            "mobilna", "webowa", "bootstrap");
 
     private static final String RESOURCE_ROOT = "/atlas-templates/";
+
+    /** Offline Android bundle: local Maven repository and Gradle distribution (FR-009). */
+    static final String ANDROID_OFFLINE = "android-offline";
+    /** Gradle distribution in the bundle; the version matches the template's wrapper and the preparation script. */
+    static final String GRADLE_DIST = "gradle-8.13-bin.zip";
+    static final String ANDROID_REPO_PLACEHOLDER = "@ATLAS_ANDROID_REPO@";
+    static final String GRADLE_DIST_PLACEHOLDER = "@ATLAS_GRADLE_DIST@";
+
+    /** Text files of the Android template that carry the placeholders. */
+    private static final List<String> ANDROID_PLACEHOLDER_FILES =
+            List.of("mobilna/settings.gradle.kts", "mobilna/gradle/wrapper/gradle-wrapper.properties");
 
     /** Opens a bundled file by its path relative to the resource root. */
     interface Opener {
@@ -120,6 +135,9 @@ public final class BundledTemplates {
         for (String unit : UNITS) {
             String label = unit.replace('/', '\\');
             Path target = realRoot.resolve(unit);
+            if (unitFiles(unit).isEmpty()) {
+                continue; // nothing of it is bundled
+            }
             try {
                 if (SafeFiles.isLink(target.getParent()) || SafeFiles.isLink(target)) {
                     errors.add("Szablon „" + label + "” jest dowiązaniem — pominięto");
@@ -128,7 +146,7 @@ public final class BundledTemplates {
                 if (Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS) && SafeFiles.containsRegularFile(target)) {
                     continue; // the teacher's template
                 }
-                installUnit(unit, target);
+                installUnit(unit, target, realRoot);
                 installed.add(label);
             } catch (IOException e) {
                 errors.add("Nie udało się zainstalować szablonu „" + label + "” (" + reasonOf(e) + ")");
@@ -137,20 +155,28 @@ public final class BundledTemplates {
         return new Result(installed, errors);
     }
 
-    private void installUnit(String unit, Path target) throws IOException {
+    /** Bundled files of {@code unit}. */
+    private List<String> unitFiles(String unit) {
+        String prefix = unit + "/";
+        return files.stream().filter(file -> file.startsWith(prefix)).toList();
+    }
+
+    private void installUnit(String unit, Path target, Path realRoot) throws IOException {
         Path fresh = target.resolveSibling(target.getFileName() + ProjectCreateStep.NEW_SUFFIX);
         SafeFiles.deleteTree(fresh);
         try {
             Files.createDirectories(fresh);
-            String prefix = unit + "/";
-            for (String file : files) {
-                if (!file.startsWith(prefix)) {
-                    continue;
-                }
-                Path out = fresh.resolve(file.substring(prefix.length()));
+            for (String file : unitFiles(unit)) {
+                Path out = fresh.resolve(file.substring(unit.length() + 1));
                 Files.createDirectories(out.getParent());
                 try (InputStream in = opener.open(file)) {
-                    Files.copy(in, out);
+                    if (ANDROID_PLACEHOLDER_FILES.contains(file)) {
+                        Files.writeString(out, withAndroidOffline(
+                                new String(in.readAllBytes(), StandardCharsets.UTF_8), realRoot),
+                                StandardCharsets.UTF_8);
+                    } else {
+                        Files.copy(in, out);
+                    }
                 }
             }
             // Only an empty folder (no regular file, checked by the caller) can be in the way
@@ -164,6 +190,19 @@ public final class BundledTemplates {
             }
             throw e;
         }
+    }
+
+    /** {@code text} with the Android placeholders replaced by the offline bundle's URIs below {@code realRoot}. */
+    private static String withAndroidOffline(String text, Path realRoot) {
+        Path bundle = realRoot.resolve(ANDROID_OFFLINE);
+        return text.replace(ANDROID_REPO_PLACEHOLDER, bundle.resolve("repo").toUri().toString())
+                .replace(GRADLE_DIST_PLACEHOLDER, bundle.resolve(GRADLE_DIST).toUri().toString());
+    }
+
+    /** These templates without {@code unit} (tests: skip the large Android bundle). */
+    BundledTemplates without(String unit) {
+        String prefix = unit + "/";
+        return new BundledTemplates(files.stream().filter(file -> !file.startsWith(prefix)).toList(), opener);
     }
 
     private static String reasonOf(IOException e) {
