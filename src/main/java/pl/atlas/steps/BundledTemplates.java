@@ -16,7 +16,8 @@ import pl.atlas.settings.StationPaths;
 
 /**
  * Templates shipped inside Atlas (FR-022, FR-023): the console template, the desktop templates for JavaFX and Swing,
- * the web template (Vite + React with its {@code node_modules}) and the local Bootstrap, listed in
+ * the mobile template (a Java Android project, FR-009), the web template (Vite + React with its
+ * {@code node_modules}) and the local Bootstrap, listed in
  * {@code /atlas-templates/index.txt}. The build produces the JavaFX jars, {@code node_modules}, the Bootstrap files and
  * the index. {@link #install}
  * puts every bundled template into the templates folder where it is missing or holds no regular file, and creates
@@ -30,7 +31,7 @@ public final class BundledTemplates {
 
     /** Templates installed as a whole, relative to the templates folder. */
     static final List<String> UNITS =
-            List.of("konsolowa", "desktopowa/javafx", "desktopowa/swing", "webowa", "bootstrap");
+            List.of("konsolowa", "desktopowa/javafx", "desktopowa/swing", "mobilna", "webowa", "bootstrap");
 
     private static final String RESOURCE_ROOT = "/atlas-templates/";
 

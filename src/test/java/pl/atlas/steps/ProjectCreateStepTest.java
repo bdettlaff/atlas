@@ -338,13 +338,41 @@ class ProjectCreateStepTest {
     }
 
     @Test
-    void mobilePartIsNotImplementedAndNothingCreated() throws Exception {
-        fillTemplate();
-        write(templates.resolve("mobilna").resolve("plik.txt"), "x");
+    void mobileProjectIsExactCopyOfItsTemplate() throws Exception {
+        Path mobileTemplate = templates.resolve("mobilna");
+        write(mobileTemplate.resolve("settings.gradle.kts"), "rootProject.name = \"mobile\"");
+        write(mobileTemplate.resolve("app").resolve("src").resolve("main").resolve("java").resolve("com")
+                .resolve("example").resolve("mobile").resolve("MainActivity.java"), "public class MainActivity {}");
+        Path wrapperJar = mobileTemplate.resolve("gradle").resolve("wrapper").resolve("gradle-wrapper.jar");
+        Files.createDirectories(wrapperJar.getParent());
+        Files.write(wrapperJar, new byte[] {'P', 'K', 3, 4, 0, (byte) 0xFF});
+
+        run(Inf04Part.MOBILE);
+
+        Path project = working.resolve("mobile");
+        assertEquals(listing(mobileTemplate), listing(project));
+        assertArrayEquals(Files.readAllBytes(wrapperJar),
+                Files.readAllBytes(project.resolve("gradle").resolve("wrapper").resolve("gradle-wrapper.jar")));
+        assertNoFreshSibling("mobile");
+        assertFalse(Files.exists(working.resolve("konsola"), LinkOption.NOFOLLOW_LINKS));
+    }
+
+    @Test
+    void mobileProjectUsesCustomName() throws Exception {
+        write(templates.resolve("mobilna").resolve("build.gradle.kts"), "plugins {}");
+
+        run(Inf04Part.MOBILE, working, ProjectNames.defaults().with(Inf04Part.MOBILE, "aplikacja"));
+
+        assertEquals(Set.of("build.gradle.kts"), listing(working.resolve("aplikacja")));
+    }
+
+    @Test
+    void emptyMobileTemplateIsError() throws Exception {
+        Path mobileTemplate = Files.createDirectories(templates.resolve("mobilna").resolve("app"));
 
         Exception e = assertThrows(Exception.class, () -> run(Inf04Part.MOBILE));
 
-        assertEquals("Tworzenie projektu dla części mobilna nie jest jeszcze zaimplementowane", e.getMessage());
+        assertEquals("Szablon części mobilna jest pusty (" + mobileTemplate.getParent() + ")", e.getMessage());
         assertEquals(Set.of(), listing(working));
     }
 
