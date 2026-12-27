@@ -1,0 +1,4 @@
+- plan · Contract variant → no design system: one JavaFX CSS token sheet, no dependency
+- plan · Palette → light surfaces, one blue accent, role colours for statuses
+- impl · Empty state → centred message, list hidden (was a blank frame)
+- impl-review · D1 dialogs / D2 other screens → deferred with reasons

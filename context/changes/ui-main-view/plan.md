@@ -64,13 +64,13 @@ See `research.md` → Charges 1–5. No stylesheet, Modena defaults, 9 inline li
 
 ### Phase 1: Tokens and shared classes
 
-- [ ] 1.1 Tests pass, scan 0 hits
+- [x] 1.1 Tests pass, scan 0 hits — 218b1e9
 
 ### Phase 2: Main screen layout
 
-- [ ] 2.1 Layout rendered at both sizes
+- [x] 2.1 Layout rendered at both sizes — 218b1e9
 
 ### Phase 3: States
 
-- [ ] 3.1 Kitchen sink shows all seven states
+- [x] 3.1 Kitchen sink shows all seven states — 218b1e9
 - [ ] 3.2 Manual check in Atlas.exe
