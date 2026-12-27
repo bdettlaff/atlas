@@ -79,8 +79,8 @@
 
 #### Automated
 
-- [ ] 1.1 All unit tests pass: `mvn -q test`
-- [ ] 1.2 Template builds
+- [x] 1.1 All unit tests pass: `mvn -q test` — 6734080
+- [x] 1.2 Template builds — 390852f
 
 #### Manual
 

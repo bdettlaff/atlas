@@ -1,7 +1,7 @@
 ---
 change_id: fr-010-react-project
 title: Create the INF.04 web (React 19 + Vite) project from its offline template (FR-010)
-status: plan_reviewed
+status: impl_reviewed
 created: 2026-12-27
 updated: 2026-12-27
 archived_at: null
