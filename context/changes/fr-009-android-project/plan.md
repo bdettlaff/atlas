@@ -67,6 +67,61 @@
 
 - INF.04 mobile part: delete and create OK; `Desktop\mobile` opens in Android Studio, syncs, and runs "Hello World!" on an emulator (internet off after the first sync)
 
+## Phase 2: Fully offline Android (user feedback after Phase 1)
+
+### Overview
+
+User feedback: GridLayout must be a default dependency, and stations **never** have internet — an empty Gradle home must be enough. Phase 1's offline check reused this machine's filled `~/.gradle`, so it proved nothing for a station. Spike (2026-12-27): a fresh project copy with an **empty** `GRADLE_USER_HOME` and `--offline` built `assembleDebug assembleDebugAndroidTest testDebugUnitTest` using only (a) a local Maven repository converted from an isolated Gradle cache (553 files, 121 MB; files renamed to the `url` of their Gradle Module Metadata entry, e.g. `graphics-shapes-release.aar` → `graphics-shapes-android-1.0.1.aar`) and (b) `gradle-8.13-bin.zip` (137 MB, sha256 `20f1b117…ed78`) referenced by a `file:` `distributionUrl`. AAPT2 fails under very long paths, so the preparation runs in a short temp folder.
+
+### Changes Required:
+
+#### 1. GridLayout
+
+**Files**: `atlas-templates/mobilna/gradle/libs.versions.toml`, `app/build.gradle.kts`
+
+**Contract**: `androidx.gridlayout:gridlayout:1.1.0` as `implementation(libs.gridlayout)`.
+
+#### 2. Offline bundle preparation (one-time, build machine)
+
+**File**: `tools/prepare_android_offline.py` (new), `.gitignore`
+
+**Contract**: run with Python 3 on a machine with internet, Android SDK and Android Studio's JBR; copies the `mobilna` template into a short temp folder, builds it (`assembleDebug assembleDebugAndroidTest testDebugUnitTest`) with an isolated Gradle home, converts `caches/modules-2/files-2.1` into Maven layout (+ module-metadata `url` renames), downloads `gradle-8.13-bin.zip` and verifies its published sha256, writes `offline/android/{repo/, gradle-8.13-bin.zip}` (gitignored); arguments for SDK/JBR paths with this machine's defaults.
+
+#### 3. Build packaging
+
+**File**: `pom.xml`
+
+**Contract**: copy `offline/android` into `atlas-templates/android-offline` at `process-resources`; fail the build with a message pointing to the script when `offline/android/gradle-8.13-bin.zip` is missing.
+
+#### 4. Installer
+
+**File**: `src/main/java/pl/atlas/steps/BundledTemplates.java`
+
+**Contract**: `UNITS` adds `android-offline` (before `mobilna`); units with no bundled file are skipped; when writing `mobilna`, the placeholders `@ATLAS_ANDROID_REPO@` and `@ATLAS_GRADLE_DIST@` in text files are replaced with the `file:` URIs of `<real templates>\android-offline\repo` and `…\gradle-8.13-bin.zip`.
+
+#### 5. Template placeholders
+
+**Files**: `atlas-templates/mobilna/settings.gradle.kts`, `gradle/wrapper/gradle-wrapper.properties`
+
+**Contract**: `maven { url = uri("@ATLAS_ANDROID_REPO@") }` first in both repository blocks; `distributionUrl=@ATLAS_GRADLE_DIST@`.
+
+#### 6. Tests and docs
+
+**Files**: `BundledTemplatesTest.java`, `README.md`, `context/foundation/prd.md`
+
+**Contract**: full install contains `android-offline/gradle-8.13-bin.zip`, a repo artifact (`androidx/gridlayout/gridlayout/1.1.0/…`), and the installed `mobilna` files carry the real URIs (no `@ATLAS_`); other installer tests use a subset without `android-offline` (speed); a unit without bundled files is skipped. README: one-time `py tools\prepare_android_offline.py`. PRD FR-009: no internet at all on the station; Android offline bundle shipped; amends the earlier "jednorazowy build online".
+
+### Success Criteria:
+
+#### Automated Verification:
+
+- All unit tests pass: `mvn -q test`
+- Station simulation: the installed `mobilna` (from a fresh install) copied to a short path builds `assembleDebug` with an empty `GRADLE_USER_HOME` and `--offline`
+
+#### Manual Verification:
+
+- Internet off from the start: fresh `C:\AtlasSzablony`, INF.04 mobile part, open `Desktop\mobile` in Android Studio → sync OK, GridLayout usable in a layout, Run shows "Hello World!"
+
 ## References
 
 - PRD FR-009; FR-022/FR-023 archived plans (bundling); wizard project `~/AndroidStudioProjects/MyApplication`
@@ -85,3 +140,14 @@
 #### Manual
 
 - [ ] 1.3 Mobile part: create OK; Desktop\mobile syncs and runs in Android Studio
+
+### Phase 2: Fully offline Android (user feedback after Phase 1)
+
+#### Automated
+
+- [x] 2.1 All unit tests pass: `mvn -q test` — 13ddcea
+- [x] 2.2 Station simulation builds offline with an empty Gradle home — 13ddcea
+
+#### Manual
+
+- [ ] 2.3 Internet off from the start: mobile project syncs, GridLayout usable, runs
