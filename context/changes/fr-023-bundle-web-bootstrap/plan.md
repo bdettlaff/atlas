@@ -80,8 +80,8 @@ Extend FR-022: Atlas also ships the `webowa` template (Vite + React 19 with `nod
 
 #### Automated
 
-- [ ] 1.1 All unit tests pass: `mvn -q test`
-- [ ] 1.2 The built web template builds
+- [x] 1.1 All unit tests pass: `mvn -q test` — 0f52310
+- [x] 1.2 The built web template builds — 0f52310
 
 #### Manual
 

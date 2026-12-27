@@ -1,7 +1,7 @@
 ---
 change_id: fr-023-bundle-web-bootstrap
 title: Bundle the web (React) and bootstrap templates with Atlas (FR-022 extension)
-status: plan_reviewed
+status: impl_reviewed
 created: 2026-12-27
 updated: 2026-12-27
 archived_at: null
